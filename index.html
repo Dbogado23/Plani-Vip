@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TurnoFlow" />
+  <title>TurnoFlow — Gestión de Turnos 06:00–14:00</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Supabase JS v2 UMD CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes slideUpSheet {
+      from {
+        transform: translateY(100%);
+        opacity: 0.7;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+    .sheet-animate {
+      animation: slideUpSheet 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pb-safe {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="bg-slate-200/80 text-slate-800 font-sans antialiased min-h-screen flex justify-center">
+
+  <!-- ==================== CONTENEDOR PRINCIPAL MOBILE-FIRST (MAX 480PX) ==================== -->
+  <div id="app-shell" class="w-full max-w-[480px] min-h-screen bg-slate-50 shadow-2xl shadow-slate-900/10 flex flex-col relative overflow-x-hidden">
+
+    <!-- ==================== HEADER SUPERIOR FIJO ==================== -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-600/20 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-base font-extrabold text-slate-900 tracking-tight leading-none">TurnoFlow</h1>
+              <span class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold leading-none">06–14</span>
+            </div>
+            <div id="sync-indicator" class="flex items-center gap-1.5 mt-1">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span class="text-[11px] font-semibold text-slate-500 truncate">Modo Local</span>
+            </div>
+          </div>
+        </div>
+
+        <button
+          id="btn-rotate-week"
+          type="button"
+          class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold shadow-sm shadow-indigo-600/25 transition-all shrink-0"
+          title="Rotar descansos de la semana visible"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span>Rotar</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== TOASTS NOTIFICACIONES ==================== -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[448px] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+    <main class="flex-1 px-4 pt-3.5 pb-28 space-y-4">
+
+      <!-- ==================== PESTAÑA 1: DÍA ==================== -->
+      <section id="tab-dia" class="space-y-3.5">
+        <!-- Selector de Semana -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-1.5 flex items-center justify-between gap-1 shadow-xs">
+          <button
+            type="button"
+            data-action="prev-week"
+            class="w-11 h-11 rounded-xl hover:bg-slate-100 active:scale-95 text-slate-600 flex items-center justify-center shrink-0"
+            title="Semana anterior"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="dia-week-label" class="text-xs font-extrabold text-slate-800 truncate">Semana actual</span>
+            <button
+              type="button"
+              data-action="go-today"
+              class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold hover:bg-indigo-100 active:scale-95 shrink-0"
+            >
+              Hoy
+            </button>
+          </div>
+
+          <button
+            type="button"
+            data-action="next-week"
+            class="w-11 h-11 rounded-xl hover:bg-slate-100 active:scale-95 text-slate-600 flex items-center justify-center shrink-0"
+            title="Semana siguiente"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 7 Botones Táctiles de Días (L..D con número) -->
+        <div id="day-selector-row" class="grid grid-cols-7 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-xs"></div>
+
+        <!-- Resumen Rápido -->
+        <div id="day-summary-chips" class="grid grid-cols-3 gap-2"></div>
+
+        <!-- Banner Contextual para Recalcular Día -->
+        <div id="day-recalc-alert" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-start gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-extrabold text-amber-900">Cambios en la asistencia</p>
+              <p id="day-recalc-msg" class="text-[11px] text-amber-800 mt-0.5 leading-snug">
+                Se modificaron los presentes de hoy. Recalcula para ajustar los cupos.
+              </p>
+            </div>
+          </div>
+          <button
+            id="btn-recalc-today"
+            type="button"
+            class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.98] text-white text-xs font-bold shadow-xs transition-all"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Recalcular descansos de hoy
+          </button>
+        </div>
+
+        <!-- Toggle Descansos / Asistencia -->
+        <div class="bg-slate-200/70 p-1 rounded-2xl grid grid-cols-2 gap-1">
+          <button type="button" data-subtab="descansos" class="day-subtab-btn min-h-[44px] rounded-xl text-xs font-bold transition-all">
+            Descansos
+          </button>
+          <button type="button" data-subtab="asistencia" class="day-subtab-btn min-h-[44px] rounded-xl text-xs font-bold transition-all">
+            Asistencia
+          </button>
+        </div>
+
+        <!-- Sub-vista Descansos -->
+        <div id="subview-descansos" class="space-y-3">
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <p id="timeline-meta" class="text-[11px] font-semibold text-slate-500 truncate"></p>
+            <button
+              id="btn-copy-whatsapp"
+              type="button"
+              class="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-[11px] font-bold shadow-xs transition-all shrink-0"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <span>WhatsApp</span>
+            </button>
+          </div>
+
+          <div id="day-conflicts-card" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-3.5 space-y-2"></div>
+          <div id="day-timeline-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Sub-vista Asistencia -->
+        <div id="subview-asistencia" class="hidden space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== PESTAÑA 2: SEMANA ==================== -->
+      <section id="tab-semana" class="hidden space-y-3.5">
+        <!-- Selector de Semana en pestaña Semana -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-1.5 flex items-center justify-between gap-1 shadow-xs">
+          <button
+            type="button"
+            data-action="prev-week"
+            class="w-11 h-11 rounded-xl hover:bg-slate-100 active:scale-95 text-slate-600 flex items-center justify-center shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="semana-week-label" class="text-xs font-extrabold text-slate-800 truncate">Semana actual</span>
+            <button
+              type="button"
+              data-action="go-today"
+              class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold hover:bg-indigo-100 active:scale-95 shrink-0"
+            >
+              Hoy
+            </button>
+          </div>
+          <button
+            type="button"
+            data-action="next-week"
+            class="w-11 h-11 rounded-xl hover:bg-slate-100 active:scale-95 text-slate-600 flex items-center justify-center shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Buscador -->
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            type="text"
+            id="week-search-input"
+            placeholder="Buscar compañero..."
+            class="w-full min-h-[44px] bg-white border border-slate-200 rounded-2xl pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-xs"
+          />
+        </div>
+
+        <!-- Chips de Filtro -->
+        <div id="week-filter-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <!-- Leyenda -->
+        <div class="flex items-center justify-between px-1 text-[11px] text-slate-500">
+          <span>Toca un día para ciclar:</span>
+          <div class="flex items-center gap-2.5 font-semibold">
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Trabaja</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Faltó</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-300"></span>Libre</span>
+          </div>
+        </div>
+
+        <!-- Lista de Tarjetas Semanales -->
+        <div id="week-cards-list" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== PESTAÑA 3: EQUIPO ==================== -->
+      <section id="tab-equipo" class="hidden space-y-3.5">
+        <button
+          id="btn-open-add-emp"
+          type="button"
+          class="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold shadow-sm shadow-indigo-600/20 transition-all"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Agregar Persona</span>
+        </button>
+
+        <div id="team-filter-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+        <div id="team-cards-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== PESTAÑA 4: REGLAS ==================== -->
+      <section id="tab-reglas" class="hidden space-y-4">
+
+        <!-- Tarjeta 1: Ventana de Descansos -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Ventana de Descansos</h2>
+              <p class="text-[11px] text-slate-500">Horario, duración y límite global simultáneo</p>
+            </div>
+            <span id="rules-slots-badge" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-indigo-50 text-indigo-700 shrink-0">7 franjas</span>
+          </div>
+
+          <form id="form-rules-main" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="rule-start" class="block text-[11px] font-bold text-slate-600 mb-1">Inicio</label>
+                <input type="time" id="rule-start" required class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="rule-end" class="block text-[11px] font-bold text-slate-600 mb-1">Fin</label>
+                <input type="time" id="rule-end" required class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="rule-duration" class="block text-[11px] font-bold text-slate-600 mb-1">Duración</label>
+                <select id="rule-duration" class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="15">15 min</option>
+                  <option value="20">20 min</option>
+                  <option value="30">30 min</option>
+                  <option value="45">45 min</option>
+                  <option value="60">60 min</option>
+                </select>
+              </div>
+              <div>
+                <label for="rule-max-global" class="block text-[11px] font-bold text-slate-600 mb-1">Máx. global a la vez</label>
+                <input type="number" id="rule-max-global" min="1" max="50" required class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-xs font-bold shadow-xs transition-all"
+            >
+              Guardar y Rotar Semana
+            </button>
+          </form>
+        </div>
+
+        <!-- Tarjeta 2: Sectores -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-4 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Sectores y Cupos</h2>
+              <p class="text-[11px] text-slate-500">Máximo en descanso simultáneo por sector</p>
+            </div>
+            <button
+              id="btn-open-add-sector"
+              type="button"
+              class="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold transition-all shrink-0"
+            >
+              + Sector
+            </button>
+          </div>
+          <div id="rules-sectors-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Tarjeta 3: Incompatibilidades -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-4 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">No Pueden Coincidir</h2>
+              <p class="text-[11px] text-slate-500">Pares que nunca comparten franja de descanso</p>
+            </div>
+            <button
+              id="btn-open-add-incomp"
+              type="button"
+              class="min-h-[38px] px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 text-xs font-bold transition-all shrink-0"
+            >
+              + Regla
+            </button>
+          </div>
+          <div id="rules-incomp-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Tarjeta 4: Conexión Supabase -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-4 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Conexión Supabase</h2>
+              <p class="text-[11px] text-slate-500">Guarda el histórico diario en PostgreSQL</p>
+            </div>
+            <span id="supa-status-pill" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-700 shrink-0">
+              Modo Local
+            </span>
+          </div>
+
+          <form id="form-supabase" class="space-y-3">
+            <div>
+              <label for="supa-url" class="block text-[11px] font-bold text-slate-600 mb-1">Project URL</label>
+              <input
+                type="url"
+                id="supa-url"
+                placeholder="https://tu-proyecto.supabase.co"
+                class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label for="supa-key" class="block text-[11px] font-bold text-slate-600 mb-1">Anon Public Key</label>
+              <input
+                type="password"
+                id="supa-key"
+                placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
+                class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div class="flex gap-2">
+              <button
+                type="submit"
+                class="flex-1 min-h-[44px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-bold shadow-xs transition-all"
+              >
+                Conectar y Probar
+              </button>
+              <button
+                id="btn-supa-disconnect"
+                type="button"
+                class="min-h-[44px] px-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold transition-all"
+              >
+                Modo Local
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tarjeta 5: Restaurar Planilla Base 06-14 -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Planilla 06:00–14:00</h2>
+              <p class="text-[11px] text-slate-500">Restaura los 10 integrantes y 4 sectores base</p>
+            </div>
+            <button
+              id="btn-restore-base"
+              type="button"
+              class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold transition-all shrink-0"
+            >
+              Restaurar planilla 06-14
+            </button>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- ==================== NAVEGACIÓN INFERIOR FIJA ==================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 pt-1.5 pb-safe">
+      <div class="grid grid-cols-4 gap-1">
+        <button type="button" data-nav="dia" class="nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="text-[11px] font-bold">Día</span>
+        </button>
+
+        <button type="button" data-nav="semana" class="nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span class="text-[11px] font-bold">Semana</span>
+        </button>
+
+        <button type="button" data-nav="equipo" class="nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="text-[11px] font-bold">Equipo</span>
+        </button>
+
+        <button type="button" data-nav="reglas" class="nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+          <span class="text-[11px] font-bold">Reglas</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== BOTTOM SHEET: PERSONA ==================== -->
+  <div id="sheet-employee" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end justify-center">
+    <div class="sheet-animate w-full max-w-[480px] bg-white rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto pb-safe">
+      <div class="flex justify-center pt-3 pb-1"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
+      <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="sheet-emp-title" class="text-base font-extrabold text-slate-900">Agregar Persona</h3>
+        <button type="button" data-close-sheet="sheet-employee" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="form-employee" class="p-5 space-y-4">
+        <input type="hidden" id="emp-id" />
+        <div>
+          <label for="emp-name" class="block text-xs font-bold text-slate-700 mb-1.5">Nombre completo</label>
+          <input type="text" id="emp-name" required placeholder="Ej. Sofía Martínez" class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-4 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="emp-sector" class="block text-xs font-bold text-slate-700 mb-1.5">Sector</label>
+            <select id="emp-sector" required class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div>
+            <label for="emp-status" class="block text-xs font-bold text-slate-700 mb-1.5">Estado</label>
+            <select id="emp-status" class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="true">Activo</option>
+              <option value="false">Inactivo</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-2">Días base habituales (Lun a Dom)</span>
+          <div id="emp-days-picker" class="grid grid-cols-7 gap-1.5"></div>
+        </div>
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" data-close-sheet="sheet-employee" class="flex-1 min-h-[48px] rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">Cancelar</button>
+          <button type="submit" class="flex-1 min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM SHEET: SECTOR ==================== -->
+  <div id="sheet-sector" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end justify-center">
+    <div class="sheet-animate w-full max-w-[480px] bg-white rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto pb-safe">
+      <div class="flex justify-center pt-3 pb-1"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
+      <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="sheet-sector-title" class="text-base font-extrabold text-slate-900">Nuevo Sector</h3>
+        <button type="button" data-close-sheet="sheet-sector" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="form-sector" class="p-5 space-y-4">
+        <input type="hidden" id="sec-id" />
+        <div>
+          <label for="sec-name" class="block text-xs font-bold text-slate-700 mb-1.5">Nombre del sector</label>
+          <input type="text" id="sec-name" required placeholder="Ej. Caja, Recepción, Depósito..." class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-4 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="sec-max" class="block text-xs font-bold text-slate-700 mb-1.5">Máximo en descanso a la vez</label>
+          <input type="number" id="sec-max" min="1" max="20" value="1" required class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-4 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <span class="block text-xs font-bold text-slate-700 mb-2">Color identificador</span>
+          <div id="sec-color-picker" class="grid grid-cols-8 gap-2"></div>
+        </div>
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" data-close-sheet="sheet-sector" class="flex-1 min-h-[48px] rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">Cancelar</button>
+          <button type="submit" class="flex-1 min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm">Guardar Sector</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM SHEET: INCOMPATIBILIDAD ==================== -->
+  <div id="sheet-incomp" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end justify-center">
+    <div class="sheet-animate w-full max-w-[480px] bg-white rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto pb-safe">
+      <div class="flex justify-center pt-3 pb-1"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
+      <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Nueva Incompatibilidad</h3>
+        <button type="button" data-close-sheet="sheet-incomp" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="form-incomp" class="p-5 space-y-4">
+        <p class="text-xs text-slate-500">Estas dos personas no compartirán la misma franja horaria de descanso.</p>
+        <div>
+          <label for="incomp-emp-a" class="block text-xs font-bold text-slate-700 mb-1.5">Primera persona</label>
+          <select id="incomp-emp-a" class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+        <div>
+          <label for="incomp-emp-b" class="block text-xs font-bold text-slate-700 mb-1.5">Segunda persona</label>
+          <select id="incomp-emp-b" class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" data-close-sheet="sheet-incomp" class="flex-1 min-h-[48px] rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">Cancelar</button>
+          <button type="submit" class="flex-1 min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm">Agregar Regla</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM SHEET: CONFIRMACIÓN ==================== -->
+  <div id="sheet-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end justify-center">
+    <div class="sheet-animate w-full max-w-[480px] bg-white rounded-t-3xl shadow-2xl p-5 pb-safe space-y-4">
+      <div class="flex justify-center -mt-2"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-base font-extrabold text-slate-900">Confirmar</h3>
+          <p id="confirm-desc" class="text-xs text-slate-600 mt-1 leading-relaxed">¿Estás seguro?</p>
+        </div>
+      </div>
+      <div class="flex gap-2.5 pt-1">
+        <button type="button" id="btn-confirm-cancel" class="flex-1 min-h-[48px] rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">Cancelar</button>
+        <button type="button" id="btn-confirm-ok" class="flex-1 min-h-[48px] rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-sm">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCRIPT ÚNICO (ESTÁNDAR, SIN MÓDULOS EXTERNOS) ==================== -->
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE SUPABASE (Puedes pegar tus credenciales aquí o en "Reglas")
+    // =========================================================================
+    const SUPABASE_URL = 'https://fyharfroqkqybqsqwzao.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_U8SS-IrENeoBkyijpxuh2A_MA2_vUcf';
+
+    const LS_DATA_KEY = 'turnoflow_supabase_backup_v1';
+    const LS_CREDS_KEY = 'turnoflow_supabase_creds_v1';
+
+    // =========================================================================
+    // CONSTANTES DE CALENDARIO Y PALETA
+    // =========================================================================
+    const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    const DAY_SHORTS  = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+    const DAY_FULLS   = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    const MONTH_SHORTS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+    const COLOR_PALETTE = [
+      '#2563eb', '#7c3aed', '#059669', '#d97706',
+      '#e11d48', '#0284c7', '#4f46e5', '#0d9488'
+    ];
+
+    // =========================================================================
+    // DATOS BASE PRECARGADOS (TURNO 06:00-14:00, LUN=0 .. DOM=6)
+    // =========================================================================
+    function createBaseSeed() {
+      return {
+        sectores: [
+          { id: 's1', nombre: 'Sector 1', color: '#2563eb', max_simultaneos: 1 },
+          { id: 's2', nombre: 'Sector 2', color: '#7c3aed', max_simultaneos: 1 },
+          { id: 's3', nombre: 'Sector 3', color: '#059669', max_simultaneos: 1 },
+          { id: 's4', nombre: 'Sector 4', color: '#d97706', max_simultaneos: 1 },
+        ],
+        personas: [
+          { id: 'p_vero',       nombre: 'Vero',              sector_id: 's1', activo: true, dias_base: [false, false, false, true,  true,  false, false] },
+          { id: 'p_bruno',      nombre: 'Bruno',             sector_id: 's1', activo: true, dias_base: [false, false, true,  true,  true,  true,  false] },
+          { id: 'p_yamandu',    nombre: 'Yamandu',           sector_id: 's2', activo: true, dias_base: [true,  true,  false, false, false, false, true ] },
+          { id: 'p_maxi',       nombre: 'Maximiliano',       sector_id: 's2', activo: true, dias_base: [false, false, true,  true,  true,  true,  false] },
+          { id: 'p_cecilia_r',  nombre: 'Cecilia Rodriguez', sector_id: 's3', activo: true, dias_base: [true,  true,  true,  true,  true,  false, false] },
+          { id: 'p_alan',       nombre: 'Alan Vicente',      sector_id: 's3', activo: true, dias_base: [false, false, true,  true,  true,  true,  true ] },
+          { id: 'p_karina',     nombre: 'Karina Carril',     sector_id: 's3', activo: true, dias_base: [true,  true,  false, false, true,  true,  true ] },
+          { id: 'p_mike',       nombre: 'Mike Martinez',     sector_id: 's3', activo: true, dias_base: [true,  true,  true,  false, false, true,  true ] },
+          { id: 'p_cecilia_g',  nombre: 'Cecilia Gonzelez',  sector_id: 's4', activo: true, dias_base: [true,  false, false, true,  true,  true,  true ] },
+          { id: 'p_dayana',     nombre: 'Dayana Leucona',    sector_id: 's4', activo: true, dias_base: [true,  true,  true,  false, false, true,  true ] },
+        ],
+        reglas: {
+          id: 1,
+          inicio_descanso: '09:00',
+          fin_descanso: '12:30',
+          duracion_min: 30,
+          max_global: 2,
+          incompatibles: [],
+        },
+        // Mapa indexado por fecha ISO 'YYYY-MM-DD' -> { [persona_id]: registro }
+        registros_diarios: {},
+      };
+    }
+
+    // =========================================================================
+    // UTILIDADES DE FECHAS (LOCALES, SIN DESFASE UTC)
+    // =========================================================================
+    function formatDateISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateISO(iso) {
+      const parts = iso.split('-').map(Number);
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function addDays(date, days) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function getMondayOf(date) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      const jsDay = d.getDay(); // 0=Dom, 1=Lun .. 6=Sab
+      const diff = jsDay === 0 ? -6 : 1 - jsDay;
+      d.setDate(d.getDate() + diff);
+      return d;
+    }
+
+    function getWeekDates(mondayDate) {
+      const arr = [];
+      for (let i = 0; i < 7; i++) {
+        const dt = addDays(mondayDate, i);
+        arr.push({
+          index: i,
+          date: dt,
+          iso: formatDateISO(dt),
+          dayNum: dt.getDate(),
+          monthShort: MONTH_SHORTS[dt.getMonth()],
+          letter: DAY_LETTERS[i],
+          short: DAY_SHORTS[i],
+          full: DAY_FULLS[i],
+        });
+      }
+      return arr;
+    }
+
+    function formatWeekRangeLabel(weekDates) {
+      const first = weekDates[0];
+      const last = weekDates[6];
+      return `${first.short} ${first.dayNum} ${first.monthShort} - ${last.short} ${last.dayNum} ${last.monthShort}`;
+    }
+
+    // =========================================================================
+    // ESTADO GLOBAL Y DE UI
+    // =========================================================================
+    const TODAY_DATE = new Date();
+    const TODAY_ISO = formatDateISO(TODAY_DATE);
+
+    let state = createBaseSeed();
+    let supaClient = null;
+    let isSupabaseConnected = false;
+
+    const ui = {
+      activeTab: 'dia',         // 'dia' | 'semana' | 'equipo' | 'reglas'
+      weekMonday: getMondayOf(TODAY_DATE),
+      selectedDateISO: TODAY_ISO,
+      daySubTab: 'descansos',   // 'descansos' | 'asistencia'
+      dayDirty: false,
+      weekStatusFilter: 'active',
+      weekSectorFilter: 'all',
+      weekSearch: '',
+      teamStatusFilter: 'active',
+      teamSectorFilter: 'all',
+      empDaysDraft: [true, true, true, true, true, false, false],
+      sectorColorDraft: '#2563eb',
+      confirmAction: null,
+    };
+
+    // =========================================================================
+    // PERSISTENCIA LOCAL (RESPALDO SIEMPRE ACTIVO)
+    // =========================================================================
+    function saveLocalBackup() {
+      try {
+        localStorage.setItem(LS_DATA_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('No se pudo guardar respaldo local:', err);
+      }
+    }
+
+    function loadLocalBackup() {
+      try {
+        const raw = localStorage.getItem(LS_DATA_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.sectores) && Array.isArray(parsed.personas)) {
+          state = {
+            sectores: parsed.sectores,
+            personas: parsed.personas,
+            reglas: {
+              id: 1,
+              inicio_descanso: parsed.reglas?.inicio_descanso || '09:00',
+              fin_descanso: parsed.reglas?.fin_descanso || '12:30',
+              duracion_min: Number(parsed.reglas?.duracion_min) || 30,
+              max_global: Math.max(1, Number(parsed.reglas?.max_global) || 2),
+              incompatibles: Array.isArray(parsed.reglas?.incompatibles) ? parsed.reglas.incompatibles : [],
+            },
+            registros_diarios: parsed.registros_diarios && typeof parsed.registros_diarios === 'object'
+              ? parsed.registros_diarios
+              : {},
+          };
+          return true;
+        }
+      } catch (err) {
+        console.warn('Respaldo local corrupto, usando base 06-14:', err);
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // CONEXIÓN Y SINCRONIZACIÓN CON SUPABASE
+    // =========================================================================
+    function getEffectiveCredentials() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LS_CREDS_KEY) || 'null');
+        if (saved && saved.url && saved.key) {
+          return { url: saved.url.trim(), key: saved.key.trim(), source: 'override' };
+        }
+      } catch (e) {}
+
+      if (
+        SUPABASE_URL &&
+        SUPABASE_ANON_KEY &&
+        SUPABASE_URL !== 'TU_SUPABASE_URL' &&
+        SUPABASE_ANON_KEY !== 'TU_SUPABASE_ANON_KEY'
+      ) {
+        return { url: SUPABASE_URL.trim(), key: SUPABASE_ANON_KEY.trim(), source: 'code' };
+      }
+      return { url: '', key: '', source: 'none' };
+    }
+
+    function updateConnectionUI(connected, note) {
+      isSupabaseConnected = connected;
+      const ind = document.getElementById('sync-indicator');
+      const pill = document.getElementById('supa-status-pill');
+
+      if (connected) {
+        ind.innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span class="text-[11px] font-semibold text-emerald-700 truncate">${escapeHtml(note || 'Supabase')}</span>
+        `;
+        if (pill) {
+          pill.className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 shrink-0';
+          pill.textContent = 'Supabase Conectado';
+        }
+      } else {
+        ind.innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span class="text-[11px] font-semibold text-slate-500 truncate">${escapeHtml(note || 'Modo Local')}</span>
+        `;
+        if (pill) {
+          pill.className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-700 shrink-0';
+          pill.textContent = 'Modo Local';
+        }
+      }
+    }
+
+    async function connectSupabase(url, key, showFeedback = false) {
+      if (!url || !key || !window.supabase || typeof window.supabase.createClient !== 'function') {
+        supaClient = null;
+        updateConnectionUI(false, 'Modo Local');
+        return false;
+      }
+
+      try {
+        updateConnectionUI(false, 'Conectando...');
+        const client = window.supabase.createClient(url, key);
+
+        // Probar lectura de tablas principales
+        const [secRes, perRes, regRes] = await Promise.all([
+          client.from('sectores').select('*'),
+          client.from('personas').select('*'),
+          client.from('reglas').select('*').eq('id', 1).maybeSingle(),
+        ]);
+
+        if (secRes.error) throw secRes.error;
+        if (perRes.error) throw perRes.error;
+        if (regRes.error) throw regRes.error;
+
+        supaClient = client;
+        updateConnectionUI(true, 'Supabase');
+
+        // Si las tablas están vacías, subir la planilla inicial 06-14 automáticamente
+        const dbHasData = (secRes.data && secRes.data.length > 0) || (perRes.data && perRes.data.length > 0);
+        if (!dbHasData) {
+          await pushAllConfigToSupabase();
+        } else {
+          if (secRes.data.length > 0) state.sectores = secRes.data;
+          if (perRes.data.length > 0) state.personas = perRes.data;
+          if (regRes.data) {
+            state.reglas = {
+              id: 1,
+              inicio_descanso: regRes.data.inicio_descanso || '09:00',
+              fin_descanso: regRes.data.fin_descanso || '12:30',
+              duracion_min: Number(regRes.data.duracion_min) || 30,
+              max_global: Math.max(1, Number(regRes.data.max_global) || 2),
+              incompatibles: Array.isArray(regRes.data.incompatibles) ? regRes.data.incompatibles : [],
+            };
+          }
+        }
+
+        await loadWeekFromSupabase(ui.weekMonday);
+        saveLocalBackup();
+        renderAll();
+
+        if (showFeedback) {
+          showToast('Supabase conectado', 'Sincronización con la base de datos activa.', 'success');
+        }
+        return true;
+      } catch (err) {
+        console.error('Error conectando con Supabase:', err);
+        supaClient = null;
+        updateConnectionUI(false, 'Modo Local');
+        if (showFeedback) {
+          showToast('No se pudo conectar', err.message || 'Verifica URL, Key y que las tablas existan.', 'error');
+        }
+        return false;
+      }
+    }
+
+    async function pushAllConfigToSupabase() {
+      if (!supaClient) return;
+      try {
+        if (state.sectores.length > 0) {
+          await supaClient.from('sectores').upsert(state.sectores, { onConflict: 'id' });
+        }
+        if (state.personas.length > 0) {
+          await supaClient.from('personas').upsert(state.personas, { onConflict: 'id' });
+        }
+        await supaClient.from('reglas').upsert(state.reglas, { onConflict: 'id' });
+      } catch (err) {
+        console.error('Error subiendo configuración inicial a Supabase:', err);
+      }
+    }
+
+    async function loadWeekFromSupabase(mondayDate) {
+      if (!supaClient) return;
+      const weekDates = getWeekDates(mondayDate);
+      const startISO = weekDates[0].iso;
+      const endISO = weekDates[6].iso;
+
+      try {
+        const { data, error } = await supaClient
+          .from('registros_diarios')
+          .select('*')
+          .gte('fecha', startISO)
+          .lte('fecha', endISO);
+
+        if (error) throw error;
+
+        if (data && data.length > 0) {
+          data.forEach((row) => {
+            if (!state.registros_diarios[row.fecha]) {
+              state.registros_diarios[row.fecha] = {};
+            }
+            state.registros_diarios[row.fecha][row.persona_id] = {
+              fecha: row.fecha,
+              persona_id: row.persona_id,
+              sector_id: row.sector_id,
+              estado: row.estado,
+              franja_inicio: row.franja_inicio || null,
+              franja_fin: row.franja_fin || null,
+              tuvo_conflicto: Boolean(row.tuvo_conflicto),
+            };
+          });
+          saveLocalBackup();
+        }
+      } catch (err) {
+        console.error('Error cargando registros de la semana:', err);
+      }
+    }
+
+    async function upsertDailyRecordsToSupabase(records) {
+      if (!supaClient || !records || records.length === 0) return;
+      try {
+        const { error } = await supaClient
+          .from('registros_diarios')
+          .upsert(records, { onConflict: 'fecha,persona_id' });
+        if (error) throw error;
+      } catch (err) {
+        console.error('Error haciendo upsert en registros_diarios:', err);
+        showToast('Aviso de sincronización', 'Guardado local OK, pero falló el envío a Supabase.', 'warning');
+      }
+    }
+
+    async function syncSectorUpsert(sector) {
+      if (!supaClient) return;
+      try {
+        await supaClient.from('sectores').upsert(sector, { onConflict: 'id' });
+      } catch (err) {
+        console.error('Error guardando sector en Supabase:', err);
+      }
+    }
+
+    async function syncSectorDelete(sectorId) {
+      if (!supaClient) return;
+      try {
+        await supaClient.from('sectores').delete().eq('id', sectorId);
+      } catch (err) {
+        console.error('Error eliminando sector en Supabase:', err);
+      }
+    }
+
+    async function syncPersonaUpsert(persona) {
+      if (!supaClient) return;
+      try {
+        await supaClient.from('personas').upsert(persona, { onConflict: 'id' });
+      } catch (err) {
+        console.error('Error guardando persona en Supabase:', err);
+      }
+    }
+
+    async function syncPersonaDelete(personaId) {
+      if (!supaClient) return;
+      try {
+        await supaClient.from('personas').delete().eq('id', personaId);
+      } catch (err) {
+        console.error('Error eliminando persona en Supabase:', err);
+      }
+    }
+
+    async function syncReglasUpsert() {
+      if (!supaClient) return;
+      try {
+        await supaClient.from('reglas').upsert(state.reglas, { onConflict: 'id' });
+      } catch (err) {
+        console.error('Error guardando reglas en Supabase:', err);
+      }
+    }
+
+    // =========================================================================
+    // HELPERS DE NEGOCIO Y REGISTROS POR FECHA
+    // =========================================================================
+    function uid(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getSector(sectorId) {
+      return state.sectores.find((s) => s.id === sectorId) || {
+        id: '', nombre: 'Sin sector', color: '#64748b', max_simultaneos: 1,
+      };
+    }
+
+    function timeToMinutes(hhmm) {
+      const parts = (hhmm || '00:00').split(':').map(Number);
+      return (isNaN(parts[0]) ? 0 : parts[0]) * 60 + (isNaN(parts[1]) ? 0 : parts[1]);
+    }
+
+    function minutesToTime(totalMin) {
+      const h = Math.floor(totalMin / 60) % 24;
+      const m = totalMin % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function generateTimeSlots(startTime, endTime, durationMin) {
+      const start = timeToMinutes(startTime);
+      const end = timeToMinutes(endTime);
+      const dur = Math.max(5, Number(durationMin) || 30);
+      const slots = [];
+      if (end <= start) return slots;
+      let cur = start;
+      let index = 0;
+      while (cur + dur <= end) {
+        slots.push({
+          index: index++,
+          start: minutesToTime(cur),
+          end: minutesToTime(cur + dur),
+        });
+        cur += dur;
+      }
+      return slots;
+    }
+
+    function areIncompatible(idA, idB) {
+      return (state.reglas.incompatibles || []).some(
+        (pair) => (pair[0] === idA && pair[1] === idB) || (pair[0] === idB && pair[1] === idA)
+      );
+    }
+
+    function countIncompatibilities(personaId) {
+      return (state.reglas.incompatibles || []).filter(
+        (pair) => pair[0] === personaId || pair[1] === personaId
+      ).length;
+    }
+
+    /**
+     * Obtiene el registro de una persona para una fecha específica.
+     * Si no existe aún en registros_diarios, lo genera en memoria desde dias_base.
+     */
+    function getRecordFor(dateISO, dayIndex, persona) {
+      const dayMap = state.registros_diarios[dateISO];
+      if (dayMap && dayMap[persona.id]) {
+        return dayMap[persona.id];
+      }
+      const worksBase = Array.isArray(persona.dias_base) ? Boolean(persona.dias_base[dayIndex]) : false;
+      return {
+        fecha: dateISO,
+        persona_id: persona.id,
+        sector_id: persona.sector_id,
+        estado: worksBase ? 'trabaja' : 'libre',
+        franja_inicio: null,
+        franja_fin: null,
+        tuvo_conflicto: false,
+      };
+    }
+
+    function setRecordInMemory(record) {
+      if (!state.registros_diarios[record.fecha]) {
+        state.registros_diarios[record.fecha] = {};
+      }
+      state.registros_diarios[record.fecha][record.persona_id] = record;
+    }
+
+    function weekHasAnyBreaks(mondayDate) {
+      const weekDates = getWeekDates(mondayDate);
+      for (const wd of weekDates) {
+        const dayMap = state.registros_diarios[wd.iso];
+        if (!dayMap) continue;
+        for (const rec of Object.values(dayMap)) {
+          if (rec.franja_inicio) return true;
+        }
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // ALGORITMO DE ROTACIÓN SEMANAL Y DIARIA
+    // =========================================================================
+    function assignBreaksForDay(dateISO, dayIndex, slots, lastSlotMap, historyMap) {
+      const activePeople = state.personas.filter((p) => p.activo);
+      const working = [];
+      const dayUpserts = [];
+
+      activePeople.forEach((p) => {
+        const rec = getRecordFor(dateISO, dayIndex, p);
+        if (rec.estado === 'trabaja') {
+          working.push(p);
+        } else {
+          // Asegurar que libre o falto no tenga franja asignada
+          const cleanRec = {
+            fecha: dateISO,
+            persona_id: p.id,
+            sector_id: p.sector_id,
+            estado: rec.estado,
+            franja_inicio: null,
+            franja_fin: null,
+            tuvo_conflicto: false,
+          };
+          setRecordInMemory(cleanRec);
+          dayUpserts.push(cleanRec);
+        }
+      });
+
+      if (slots.length === 0) {
+        working.forEach((p) => {
+          const rec = {
+            fecha: dateISO,
+            persona_id: p.id,
+            sector_id: p.sector_id,
+            estado: 'trabaja',
+            franja_inicio: null,
+            franja_fin: null,
+            tuvo_conflicto: true,
+          };
+          setRecordInMemory(rec);
+          dayUpserts.push(rec);
+        });
+        return { assigned: 0, conflicts: working.length, upserts: dayUpserts };
+      }
+
+      // Calcular presión por sector para asignar primero a los más restringidos
+      const sectorDemand = {};
+      working.forEach((p) => {
+        sectorDemand[p.sector_id] = (sectorDemand[p.sector_id] || 0) + 1;
+      });
+
+      const sorted = [...working].sort((a, b) => {
+        const incDiff = countIncompatibilities(b.id) - countIncompatibilities(a.id);
+        if (incDiff !== 0) return incDiff;
+        const secA = getSector(a.sector_id);
+        const secB = getSector(b.sector_id);
+        const ratioB = (sectorDemand[b.sector_id] || 0) / Math.max(1, Number(secB.max_simultaneos) || 1);
+        const ratioA = (sectorDemand[a.sector_id] || 0) / Math.max(1, Number(secA.max_simultaneos) || 1);
+        if (ratioB !== ratioA) return ratioB - ratioA;
+        return a.nombre.localeCompare(b.nombre);
+      });
+
+      const buckets = slots.map(() => []);
+      const maxGlobal = Math.max(1, Number(state.reglas.max_global) || 1);
+      let assignedCount = 0;
+      let conflictCount = 0;
+
+      sorted.forEach((p) => {
+        const baseIdx = state.personas.findIndex((x) => x.id === p.id);
+        const sec = getSector(p.sector_id);
+        const maxSector = Math.max(1, Number(sec.max_simultaneos) || 1);
+        const lastSlot = lastSlotMap[p.id];
+        const history = historyMap[p.id] || [];
+
+        const targetSlot = lastSlot !== undefined
+          ? (lastSlot + 1) % slots.length
+          : (baseIdx >= 0 ? baseIdx : 0) % slots.length;
+
+        // Evaluar cada franja penalizando repetir el día anterior y priorizando las menos usadas
+        const ranked = slots.map((slot) => {
+          const sameAsYesterdayPenalty = (lastSlot !== undefined && lastSlot === slot.index) ? 100 : 0;
+          const usageCount = history.filter((idx) => idx === slot.index).length;
+          const forwardDist = (slot.index - targetSlot + slots.length) % slots.length;
+          const loadPenalty = buckets[slot.index].length * 0.15;
+          return {
+            slot,
+            score: sameAsYesterdayPenalty + usageCount * 12 + forwardDist + loadPenalty,
+          };
+        }).sort((a, b) => a.score - b.score);
+
+        // 1) Intentar encontrar una franja sin ningún conflicto
+        let chosen = null;
+        for (const cand of ranked) {
+          const b = buckets[cand.slot.index];
+          if (b.length >= maxGlobal) continue;
+          const sameSectorCount = b.filter((other) => other.sector_id === p.sector_id).length;
+          if (sameSectorCount >= maxSector) continue;
+          if (b.some((other) => areIncompatible(p.id, other.id))) continue;
+          chosen = cand.slot;
+          break;
+        }
+
+        let hadConflict = false;
+        // 2) Si no hay franja libre sin conflicto, asignar la menos cargada y marcar tuvo_conflicto = true
+        if (!chosen) {
+          hadConflict = true;
+          const leastLoaded = [...slots].sort((a, b) => {
+            const diffLoad = buckets[a.index].length - buckets[b.index].length;
+            if (diffLoad !== 0) return diffLoad;
+            const useA = history.filter((x) => x === a.index).length;
+            const useB = history.filter((x) => x === b.index).length;
+            return useA - useB;
+          });
+          chosen = leastLoaded[0];
+          conflictCount++;
+        } else {
+          assignedCount++;
+        }
+
+        buckets[chosen.index].push(p);
+        lastSlotMap[p.id] = chosen.index;
+        if (!historyMap[p.id]) historyMap[p.id] = [];
+        historyMap[p.id].push(chosen.index);
+
+        const rec = {
+          fecha: dateISO,
+          persona_id: p.id,
+          sector_id: p.sector_id,
+          estado: 'trabaja',
+          franja_inicio: chosen.start,
+          franja_fin: chosen.end,
+          tuvo_conflicto: hadConflict,
+        };
+        setRecordInMemory(rec);
+        dayUpserts.push(rec);
+      });
+
+      return { assigned: assignedCount, conflicts: conflictCount, upserts: dayUpserts };
+    }
+
+    async function rotateCurrentWeek(showFeedback = true, pushRemote = true) {
+      const slots = generateTimeSlots(
+        state.reglas.inicio_descanso,
+        state.reglas.fin_descanso,
+        state.reglas.duracion_min
+      );
+      if (slots.length === 0) {
+        if (showFeedback) {
+          showToast('Horario inválido', 'La hora de fin debe ser posterior a la de inicio.', 'error');
+        }
+        return;
+      }
+
+      const weekDates = getWeekDates(ui.weekMonday);
+      const lastSlotMap = {};
+      const historyMap = {};
+      const allUpserts = [];
+      let totalAssigned = 0;
+      let totalConflicts = 0;
+
+      weekDates.forEach((wd) => {
+        const res = assignBreaksForDay(wd.iso, wd.index, slots, lastSlotMap, historyMap);
+        totalAssigned += res.assigned;
+        totalConflicts += res.conflicts;
+        allUpserts.push(...res.upserts);
+      });
+
+      ui.dayDirty = false;
+      saveLocalBackup();
+      renderAll();
+
+      if (pushRemote && supaClient && allUpserts.length > 0) {
+        await upsertDailyRecordsToSupabase(allUpserts);
+      }
+
+      if (showFeedback) {
+        if (totalConflicts > 0) {
+          showToast(
+            'Rotación con alertas',
+            `${totalAssigned} asignados OK y ${totalConflicts} con conflicto por cupo/reglas.`,
+            'warning'
+          );
+        } else {
+          showToast(
+            'Descansos rotados',
+            `${totalAssigned} descansos distribuidos en la semana sin conflictos.`,
+            'success'
+          );
+        }
+      }
+    }
+
+    async function recalculateSelectedDay() {
+      const slots = generateTimeSlots(
+        state.reglas.inicio_descanso,
+        state.reglas.fin_descanso,
+        state.reglas.duracion_min
+      );
+      if (slots.length === 0) {
+        showToast('Horario inválido', 'Revisa la ventana de descansos en Reglas.', 'error');
+        return;
+      }
+
+      const weekDates = getWeekDates(ui.weekMonday);
+      const targetWd = weekDates.find((w) => w.iso === ui.selectedDateISO) || weekDates[0];
+
+      // Reconstruir historial de los días previos de la semana para mantener rotación justa
+      const lastSlotMap = {};
+      const historyMap = {};
+      for (let i = 0; i < targetWd.index; i++) {
+        const prevISO = weekDates[i].iso;
+        const dayMap = state.registros_diarios[prevISO] || {};
+        Object.values(dayMap).forEach((rec) => {
+          if (rec.franja_inicio) {
+            const slotObj = slots.find((s) => s.start === rec.franja_inicio);
+            if (slotObj) {
+              lastSlotMap[rec.persona_id] = slotObj.index;
+              if (!historyMap[rec.persona_id]) historyMap[rec.persona_id] = [];
+              historyMap[rec.persona_id].push(slotObj.index);
+            }
+          }
+        });
+      }
+
+      const res = assignBreaksForDay(targetWd.iso, targetWd.index, slots, lastSlotMap, historyMap);
+      ui.dayDirty = false;
+      saveLocalBackup();
+      renderAll();
+
+      if (supaClient && res.upserts.length > 0) {
+        await upsertDailyRecordsToSupabase(res.upserts);
+      }
+
+      if (res.conflicts > 0) {
+        showToast(`${targetWd.full} recalculado`, `${res.assigned} OK y ${res.conflicts} con conflicto.`, 'warning');
+      } else {
+        showToast(`${targetWd.full} recalculado`, `${res.assigned} descansos asignados sin conflictos.`, 'success');
+      }
+    }
+
+    // =========================================================================
+    // COPIAR PARA WHATSAPP (USANDO document.execCommand('copy'))
+    // =========================================================================
+    function copyDayForWhatsApp() {
+      const weekDates = getWeekDates(ui.weekMonday);
+      const wd = weekDates.find((w) => w.iso === ui.selectedDateISO) || weekDates[0];
+      const slots = generateTimeSlots(
+        state.reglas.inicio_descanso,
+        state.reglas.fin_descanso,
+        state.reglas.duracion_min
+      );
+      const activePeople = state.personas.filter((p) => p.activo);
+      const working = activePeople.filter((p) => getRecordFor(wd.iso, wd.index, p).estado === 'trabaja');
+      const absent = activePeople.filter((p) => getRecordFor(wd.iso, wd.index, p).estado === 'falto');
+
+      const lines = [];
+      lines.push(`*Descansos Turno 06-14 — ${wd.full} ${wd.dayNum} ${wd.monthShort}*`);
+      lines.push('');
+
+      slots.forEach((slot) => {
+        const assigned = working.filter((p) => {
+          const rec = getRecordFor(wd.iso, wd.index, p);
+          return rec.franja_inicio === slot.start;
+        });
+        if (assigned.length > 0) {
+          const names = assigned.map((p) => {
+            const rec = getRecordFor(wd.iso, wd.index, p);
+            const sec = getSector(p.sector_id);
+            return `${p.nombre} (${sec.nombre})${rec.tuvo_conflicto ? ' ⚠️' : ''}`;
+          }).join(', ');
+          lines.push(`🕒 *${slot.start} - ${slot.end}:* ${names}`);
+        }
+      });
+
+      const unassigned = working.filter((p) => !getRecordFor(wd.iso, wd.index, p).franja_inicio);
+      if (unassigned.length > 0) {
+        lines.push('');
+        lines.push(`⚠️ *Sin asignar:* ${unassigned.map((p) => p.nombre).join(', ')}`);
+      }
+      if (absent.length > 0) {
+        lines.push('');
+        lines.push(`❌ *Faltas:* ${absent.map((p) => p.nombre).join(', ')}`);
+      }
+
+      const text = lines.join('\n');
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copiado para WhatsApp', 'Pega el cronograma directamente en el grupo.', 'success');
+      } catch (err) {
+        showToast('Error al copiar', 'No se pudo copiar al portapapeles.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // TOASTS Y BOTTOM SHEETS
+    // =========================================================================
+    function showToast(title, message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const palette = {
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-600 text-white',
+        error:   'bg-rose-600 text-white',
+        info:    'bg-slate-900 text-white',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto ${palette[type] || palette.info} rounded-2xl shadow-lg px-4 py-3 flex items-center justify-between gap-3 transition-all duration-200 -translate-y-2 opacity-0`;
+      el.innerHTML = `
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold leading-tight">${escapeHtml(title)}</p>
+          <p class="text-[11px] opacity-90 mt-0.5 leading-snug">${escapeHtml(message)}</p>
+        </div>
+        <button type="button" class="p-1 opacity-75 hover:opacity-100 shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      `;
+      const dismiss = () => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 200);
+      };
+      el.querySelector('button').addEventListener('click', dismiss);
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('-translate-y-2', 'opacity-0'));
+      setTimeout(dismiss, 3400);
+    }
+
+    function openSheet(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeSheet(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function openConfirmSheet(title, desc, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      ui.confirmAction = onConfirm;
+      openSheet('sheet-confirm');
+    }
+
+    // =========================================================================
+    // RENDER: NAVEGACIÓN
+    // =========================================================================
+    function renderNavigation() {
+      document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+        const active = btn.dataset.nav === ui.activeTab;
+        btn.className = active
+          ? 'nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all text-indigo-600 bg-indigo-50/90'
+          : 'nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all text-slate-400 hover:text-slate-600';
+      });
+      ['dia', 'semana', 'equipo', 'reglas'].forEach((tab) => {
+        document.getElementById(`tab-${tab}`).classList.toggle('hidden', ui.activeTab !== tab);
+      });
+    }
+
+    // =========================================================================
+    // RENDER: PESTAÑA 1 — DÍA
+    // =========================================================================
+    function renderDiaTab() {
+      const weekDates = getWeekDates(ui.weekMonday);
+      const weekLabel = formatWeekRangeLabel(weekDates);
+      document.getElementById('dia-week-label').textContent = weekLabel;
+
+      // Asegurar que selectedDateISO pertenezca a la semana visible
+      let currentWd = weekDates.find((w) => w.iso === ui.selectedDateISO);
+      if (!currentWd) {
+        currentWd = weekDates[0];
+        ui.selectedDateISO = currentWd.iso;
+      }
+
+      const activePeople = state.personas.filter((p) => p.activo);
+
+      // 1. Fila de 7 botones táctiles (L..D con número)
+      document.getElementById('day-selector-row').innerHTML = weekDates.map((wd) => {
+        const isSelected = wd.iso === ui.selectedDateISO;
+        const isToday = wd.iso === TODAY_ISO;
+        const hasAbsence = activePeople.some((p) => getRecordFor(wd.iso, wd.index, p).estado === 'falto');
+
+        return `
+          <button
+            type="button"
+            data-action="select-day"
+            data-iso="${wd.iso}"
+            class="min-h-[54px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all ${
+              isSelected
+                ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/25'
+                : isToday
+                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                : 'text-slate-600 hover:bg-slate-100'
+            }"
+          >
+            <span class="text-[10px] font-bold opacity-80">${wd.letter}</span>
+            <span class="text-xs font-extrabold leading-none">${wd.dayNum}</span>
+            <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${
+              hasAbsence
+                ? (isSelected ? 'bg-amber-300' : 'bg-rose-500')
+                : isToday
+                ? (isSelected ? 'bg-white' : 'bg-indigo-500')
+                : 'bg-transparent'
+            }"></span>
+          </button>
+        `;
+      }).join('');
+
+      // 2. Resumen rápido
+      const workingToday = [];
+      const absentToday = [];
+      let issueCount = 0;
+
+      activePeople.forEach((p) => {
+        const rec = getRecordFor(currentWd.iso, currentWd.index, p);
+        if (rec.estado === 'trabaja') {
+          workingToday.push({ persona: p, rec });
+          if (!rec.franja_inicio || rec.tuvo_conflicto) issueCount++;
+        } else if (rec.estado === 'falto') {
+          absentToday.push({ persona: p, rec });
+        }
+      });
+
+      document.getElementById('day-summary-chips').innerHTML = `
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-3 text-center shadow-xs">
+          <p class="text-lg font-extrabold text-emerald-600 leading-none">${workingToday.length}</p>
+          <p class="text-[11px] font-semibold text-slate-500 mt-1">Presentes</p>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-3 text-center shadow-xs">
+          <p class="text-lg font-extrabold ${absentToday.length > 0 ? 'text-rose-600' : 'text-slate-800'} leading-none">${absentToday.length}</p>
+          <p class="text-[11px] font-semibold text-slate-500 mt-1">Faltas</p>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-3 text-center shadow-xs">
+          <p class="text-lg font-extrabold ${issueCount > 0 ? 'text-rose-600' : 'text-indigo-600'} leading-none">${issueCount > 0 ? `${issueCount} ⚠` : '0'}</p>
+          <p class="text-[11px] font-semibold text-slate-500 mt-1">Sin asignar</p>
+        </div>
+      `;
+
+      // 3. Banner recalcular día
+      const alertBox = document.getElementById('day-recalc-alert');
+      if (ui.dayDirty) {
+        alertBox.classList.remove('hidden');
+        document.getElementById('day-recalc-msg').textContent =
+          `Se modificó la asistencia del ${currentWd.full} ${currentWd.dayNum}. Toca para reajustar los descansos.`;
+      } else {
+        alertBox.classList.add('hidden');
+      }
+
+      // 4. Segmented control
+      document.querySelectorAll('.day-subtab-btn').forEach((btn) => {
+        const active = btn.dataset.subtab === ui.daySubTab;
+        btn.className = active
+          ? 'day-subtab-btn min-h-[44px] rounded-xl text-xs font-bold transition-all bg-white text-slate-900 shadow-xs'
+          : 'day-subtab-btn min-h-[44px] rounded-xl text-xs font-bold transition-all text-slate-500';
+      });
+      document.getElementById('subview-descansos').classList.toggle('hidden', ui.daySubTab !== 'descansos');
+      document.getElementById('subview-asistencia').classList.toggle('hidden', ui.daySubTab !== 'asistencia');
+
+      // 5. Sub-vista Descansos
+      const maxGlobal = Math.max(1, Number(state.reglas.max_global) || 1);
+      document.getElementById('timeline-meta').textContent =
+        `${currentWd.full} ${currentWd.dayNum} • ${state.reglas.inicio_descanso}–${state.reglas.fin_descanso} (${state.reglas.duracion_min}m)`;
+
+      const conflictItems = workingToday.filter((item) => !item.rec.franja_inicio || item.rec.tuvo_conflicto);
+      const conflictCard = document.getElementById('day-conflicts-card');
+      if (conflictItems.length > 0) {
+        conflictCard.classList.remove('hidden');
+        conflictCard.innerHTML = `
+          <div class="flex items-center justify-between gap-2 text-rose-700">
+            <div class="flex items-center gap-1.5">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              <span class="text-xs font-extrabold">Alertas / Conflictos (${conflictItems.length})</span>
+            </div>
+            <button type="button" data-action="recalc-day" class="text-[11px] font-bold underline">Recalcular</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${conflictItems.map(({ persona, rec }) => {
+              const sec = getSector(persona.sector_id);
+              const detail = rec.franja_inicio ? `${rec.franja_inicio} (conflicto)` : 'sin asignar';
+              return `<span class="px-2.5 py-1 rounded-xl bg-white border border-rose-200 text-[11px] font-bold text-rose-800">${escapeHtml(persona.nombre)} <span class="font-medium text-rose-500">• ${escapeHtml(sec.nombre)} • ${detail}</span></span>`;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        conflictCard.classList.add('hidden');
+      }
+
+      const slots = generateTimeSlots(
+        state.reglas.inicio_descanso,
+        state.reglas.fin_descanso,
+        state.reglas.duracion_min
+      );
+      const timelineEl = document.getElementById('day-timeline-list');
+      if (slots.length === 0) {
+        timelineEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Configura una ventana válida en la pestaña Reglas.</div>`;
+      } else {
+        timelineEl.innerHTML = slots.map((slot) => {
+          const assigned = workingToday.filter((item) => item.rec.franja_inicio === slot.start);
+          const count = assigned.length;
+          const pct = Math.min(100, Math.round((count / maxGlobal) * 100));
+          const isOver = count > maxGlobal;
+          const hasSlotConflict = assigned.some((item) => item.rec.tuvo_conflicto);
+
+          return `
+            <div class="bg-white rounded-2xl border ${hasSlotConflict || isOver ? 'border-rose-300 bg-rose-50/30' : count > 0 ? 'border-slate-200/90 shadow-xs' : 'border-slate-200/50 bg-slate-50/50'} p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${hasSlotConflict || isOver ? 'bg-rose-100 text-rose-700' : count > 0 ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200/70 text-slate-500'}">
+                  ${slot.start} – ${slot.end}
+                </span>
+                <div class="flex items-center gap-2">
+                  <div class="w-16 h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full ${isOver || hasSlotConflict ? 'bg-rose-500' : count >= maxGlobal ? 'bg-indigo-600' : 'bg-emerald-500'}" style="width: ${pct}%"></div>
+                  </div>
+                  <span class="text-[11px] font-bold ${isOver ? 'text-rose-600' : 'text-slate-500'}">${count}/${maxGlobal}</span>
+                </div>
+              </div>
+
+              ${count === 0 ? `
+                <p class="text-[11px] text-slate-400 italic">Franja libre</p>
+              ` : `
+                <div class="flex flex-wrap gap-1.5">
+                  ${assigned.map(({ persona, rec }) => {
+                    const sec = getSector(persona.sector_id);
+                    const hex = sec.color || '#4f46e5';
+                    return `
+                      <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold ${rec.tuvo_conflicto ? 'ring-2 ring-rose-400' : ''}"
+                           style="background-color: ${hex}14; border-color: ${hex}40; color: #1e293b;">
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${hex};"></span>
+                        <span>${escapeHtml(persona.nombre)}</span>
+                        <span class="text-[10px] font-bold opacity-75" style="color: ${hex};">${escapeHtml(sec.nombre)}</span>
+                        ${rec.tuvo_conflicto ? '<span class="text-rose-600 text-[11px]">⚠</span>' : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 6. Sub-vista Asistencia
+      const rank = { trabaja: 0, falto: 1, libre: 2 };
+      const sortedAttendance = [...activePeople].sort((a, b) => {
+        const ra = rank[getRecordFor(currentWd.iso, currentWd.index, a).estado] ?? 2;
+        const rb = rank[getRecordFor(currentWd.iso, currentWd.index, b).estado] ?? 2;
+        if (ra !== rb) return ra - rb;
+        return a.nombre.localeCompare(b.nombre);
+      });
+
+      const attEl = document.getElementById('subview-asistencia');
+      if (sortedAttendance.length === 0) {
+        attEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">No hay personas activas.</div>`;
+      } else {
+        attEl.innerHTML = sortedAttendance.map((p) => {
+          const rec = getRecordFor(currentWd.iso, currentWd.index, p);
+          const isWork = rec.estado === 'trabaja';
+          const isAbsent = rec.estado === 'falto';
+          const isOff = rec.estado === 'libre';
+          const sec = getSector(p.sector_id);
+          const hex = sec.color || '#4f46e5';
+
+          let infoHtml = '<span class="text-[11px] text-slate-400">Día libre</span>';
+          if (isAbsent) {
+            infoHtml = '<span class="text-[11px] font-bold text-rose-600">Faltó (sin descanso)</span>';
+          } else if (isWork) {
+            if (rec.franja_inicio) {
+              infoHtml = `<span class="text-[11px] font-bold ${rec.tuvo_conflicto ? 'text-rose-600' : 'text-indigo-700'}">☕ ${rec.franja_inicio}–${rec.franja_fin}${rec.tuvo_conflicto ? ' ⚠' : ''}</span>`;
+            } else {
+              infoHtml = '<span class="text-[11px] font-semibold text-amber-600">Pendiente de rotar</span>';
+            }
+          }
+
+          return `
+            <div class="bg-white rounded-2xl border ${isAbsent ? 'border-rose-200 bg-rose-50/40' : isOff ? 'border-slate-200/60 bg-slate-50/60' : 'border-slate-200/80'} p-3.5 space-y-2.5 shadow-xs">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-sm font-bold truncate ${isAbsent ? 'line-through text-slate-400' : isOff ? 'text-slate-500' : 'text-slate-900'}">${escapeHtml(p.nombre)}</p>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border shrink-0"
+                      style="background-color: ${hex}14; border-color: ${hex}40; color: ${hex};">
+                  <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${hex};"></span>
+                  ${escapeHtml(sec.nombre)}
+                </span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                ${infoHtml}
+                <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl gap-0.5 shrink-0">
+                  <button type="button" data-action="set-today-status" data-emp-id="${p.id}" data-status="trabaja"
+                    class="min-h-[36px] px-2.5 rounded-lg text-[11px] font-bold transition-all ${isWork ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-500'}">
+                    Trabaja
+                  </button>
+                  <button type="button" data-action="set-today-status" data-emp-id="${p.id}" data-status="falto"
+                    class="min-h-[36px] px-2.5 rounded-lg text-[11px] font-bold transition-all ${isAbsent ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-500'}">
+                    Faltó
+                  </button>
+                  <button type="button" data-action="set-today-status" data-emp-id="${p.id}" data-status="libre"
+                    class="min-h-[36px] px-2.5 rounded-lg text-[11px] font-bold transition-all ${isOff ? 'bg-slate-600 text-white shadow-xs' : 'text-slate-500'}">
+                    Libre
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // RENDER: PESTAÑA 2 — SEMANA
+    // =========================================================================
+    function renderFilterChipsHtml(statusFilter, sectorFilter, prefix) {
+      const base = 'min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border shrink-0';
+      const activeCls = 'bg-slate-900 text-white border-slate-900 shadow-xs';
+      const idleCls = 'bg-white text-slate-600 border-slate-200';
+
+      let html = `
+        <button type="button" data-filter="${prefix}-status" data-val="active" class="${base} ${statusFilter === 'active' ? activeCls : idleCls}">Activos</button>
+        <button type="button" data-filter="${prefix}-status" data-val="all" class="${base} ${statusFilter === 'all' ? activeCls : idleCls}">Todos</button>
+        <span class="w-px h-5 bg-slate-300 shrink-0 mx-0.5"></span>
+        <button type="button" data-filter="${prefix}-sector" data-val="all" class="${base} ${sectorFilter === 'all' ? 'bg-indigo-600 text-white border-indigo-600' : idleCls}">Todos los sectores</button>
+      `;
+
+      state.sectores.forEach((sec) => {
+        const isSel = sectorFilter === sec.id;
+        html += `
+          <button type="button" data-filter="${prefix}-sector" data-val="${sec.id}" class="${base} inline-flex items-center gap-1.5 ${isSel ? 'bg-indigo-600 text-white border-indigo-600' : idleCls}">
+            <span class="w-2 h-2 rounded-full" style="background-color: ${isSel ? '#ffffff' : sec.color};"></span>
+            ${escapeHtml(sec.nombre)}
+          </button>
+        `;
+      });
+      return html;
+    }
+
+    function renderSemanaTab() {
+      const weekDates = getWeekDates(ui.weekMonday);
+      document.getElementById('semana-week-label').textContent = formatWeekRangeLabel(weekDates);
+
+      if (ui.weekSectorFilter !== 'all' && !state.sectores.some((s) => s.id === ui.weekSectorFilter)) {
+        ui.weekSectorFilter = 'all';
+      }
+
+      document.getElementById('week-filter-chips').innerHTML = renderFilterChipsHtml(
+        ui.weekStatusFilter,
+        ui.weekSectorFilter,
+        'week'
+      );
+
+      const q = ui.weekSearch.trim().toLowerCase();
+      const list = state.personas.filter((p) => {
+        if (ui.weekStatusFilter === 'active' && !p.activo) return false;
+        if (ui.weekSectorFilter !== 'all' && p.sector_id !== ui.weekSectorFilter) return false;
+        if (q && !p.nombre.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const container = document.getElementById('week-cards-list');
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl border border-slate-200 p-8 text-center">
+            <p class="text-sm font-bold text-slate-600">Sin resultados</p>
+            <p class="text-xs text-slate-400 mt-1">Ajusta los filtros o el texto de búsqueda.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map((p) => {
+        const sec = getSector(p.sector_id);
+        const hex = sec.color || '#4f46e5';
+
+        const dayBtns = weekDates.map((wd) => {
+          const rec = getRecordFor(wd.iso, wd.index, p);
+          let btnCls = 'bg-slate-100 text-slate-400 border-slate-200';
+          let subHtml = '<span class="text-[9px] text-transparent select-none">--</span>';
+
+          if (rec.estado === 'trabaja') {
+            btnCls = 'bg-emerald-500 text-white border-emerald-600 shadow-xs';
+            if (p.activo && rec.franja_inicio) {
+              subHtml = rec.tuvo_conflicto
+                ? `<span class="text-[9px] font-extrabold text-rose-600">${rec.franja_inicio}⚠</span>`
+                : `<span class="text-[9px] font-bold text-indigo-700 tracking-tighter">${rec.franja_inicio}</span>`;
+            }
+          } else if (rec.estado === 'falto') {
+            btnCls = 'bg-rose-500 text-white border-rose-600 shadow-xs';
+            subHtml = '<span class="text-[9px] font-bold text-rose-500">Faltó</span>';
+          }
+
+          return `
+            <div class="flex flex-col items-center gap-1">
+              <button
+                type="button"
+                data-action="cycle-week-day"
+                data-emp-id="${p.id}"
+                data-iso="${wd.iso}"
+                data-day-idx="${wd.index}"
+                class="w-full min-h-[44px] rounded-xl border text-xs font-extrabold transition-all active:scale-90 flex flex-col items-center justify-center leading-tight ${btnCls} ${!p.activo ? 'opacity-50' : ''}"
+                title="${wd.full} ${wd.dayNum}"
+              >
+                <span>${wd.letter}</span>
+                <span class="text-[9px] font-semibold opacity-80">${wd.dayNum}</span>
+              </button>
+              ${subHtml}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-4 space-y-3 ${!p.activo ? 'opacity-75' : ''}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <h3 class="text-sm font-extrabold text-slate-900 truncate ${!p.activo ? 'line-through text-slate-400' : ''}">${escapeHtml(p.nombre)}</h3>
+                ${!p.activo ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 text-slate-600">Inactivo</span>' : ''}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-bold border"
+                      style="background-color: ${hex}14; border-color: ${hex}40; color: ${hex};">
+                  <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${hex};"></span>
+                  ${escapeHtml(sec.nombre)}
+                </span>
+                <button type="button" data-action="edit-emp" data-emp-id="${p.id}" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center active:scale-90" title="Editar">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5">${dayBtns}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RENDER: PESTAÑA 3 — EQUIPO
+    // =========================================================================
+    function renderEquipoTab() {
+      if (ui.teamSectorFilter !== 'all' && !state.sectores.some((s) => s.id === ui.teamSectorFilter)) {
+        ui.teamSectorFilter = 'all';
+      }
+
+      document.getElementById('team-filter-chips').innerHTML = renderFilterChipsHtml(
+        ui.teamStatusFilter,
+        ui.teamSectorFilter,
+        'team'
+      );
+
+      const list = state.personas.filter((p) => {
+        if (ui.teamStatusFilter === 'active' && !p.activo) return false;
+        if (ui.teamSectorFilter !== 'all' && p.sector_id !== ui.teamSectorFilter) return false;
+        return true;
+      });
+
+      const container = document.getElementById('team-cards-list');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs text-slate-400">No hay integrantes en esta vista.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((p) => {
+        const sec = getSector(p.sector_id);
+        const hex = sec.color || '#4f46e5';
+        const daysLabel = DAY_LETTERS.filter((_, idx) => p.dias_base && p.dias_base[idx]).join(' · ') || 'Sin días base';
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <p class="text-sm font-extrabold text-slate-900 truncate ${!p.activo ? 'line-through text-slate-400' : ''}">${escapeHtml(p.nombre)}</p>
+                ${!p.activo ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 text-slate-600">Inactivo</span>' : ''}
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mt-1">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border"
+                      style="background-color: ${hex}14; border-color: ${hex}40; color: ${hex};">
+                  <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${hex};"></span>
+                  ${escapeHtml(sec.nombre)}
+                </span>
+                <span class="text-[11px] font-semibold text-slate-400">${daysLabel}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-action="edit-emp" data-emp-id="${p.id}" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </button>
+              <button type="button" data-action="delete-emp" data-emp-id="${p.id}" class="w-11 h-11 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // RENDER: PESTAÑA 4 — REGLAS
+    // =========================================================================
+    function updateRulesSlotsBadge() {
+      const s = document.getElementById('rule-start').value;
+      const e = document.getElementById('rule-end').value;
+      const d = document.getElementById('rule-duration').value;
+      const slots = generateTimeSlots(s, e, d);
+      const badge = document.getElementById('rules-slots-badge');
+      if (slots.length === 0) {
+        badge.className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 shrink-0';
+        badge.textContent = 'Inválido';
+      } else {
+        badge.className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-indigo-50 text-indigo-700 shrink-0';
+        badge.textContent = `${slots.length} franjas`;
+      }
+    }
+
+    function renderReglasTab() {
+      document.getElementById('rule-start').value = state.reglas.inicio_descanso;
+      document.getElementById('rule-end').value = state.reglas.fin_descanso;
+      document.getElementById('rule-duration').value = String(state.reglas.duracion_min);
+      document.getElementById('rule-max-global').value = state.reglas.max_global;
+      updateRulesSlotsBadge();
+
+      // Precargar inputs de Supabase
+      const creds = getEffectiveCredentials();
+      const urlInput = document.getElementById('supa-url');
+      const keyInput = document.getElementById('supa-key');
+      if (document.activeElement !== urlInput) urlInput.value = creds.url || '';
+      if (document.activeElement !== keyInput) keyInput.value = creds.key || '';
+
+      // Sectores
+      document.getElementById('rules-sectors-list').innerHTML = state.sectores.map((sec) => {
+        const hex = sec.color || '#4f46e5';
+        const count = state.personas.filter((p) => p.sector_id === sec.id).length;
+        return `
+          <div class="p-3 rounded-2xl border flex items-center justify-between gap-2"
+               style="background-color: ${hex}12; border-color: ${hex}40;">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${hex};"></span>
+                <p class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(sec.nombre)}</p>
+              </div>
+              <p class="text-[11px] font-semibold mt-0.5" style="color: ${hex};">
+                Máx. simultáneos: <strong>${sec.max_simultaneos}</strong> • ${count} pers.
+              </p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-action="edit-sector" data-sector-id="${sec.id}" class="w-10 h-10 rounded-xl bg-white/80 hover:bg-white text-slate-600 flex items-center justify-center active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </button>
+              <button type="button" data-action="delete-sector" data-sector-id="${sec.id}" class="w-10 h-10 rounded-xl bg-white/80 hover:bg-rose-50 text-rose-600 flex items-center justify-center active:scale-95">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Incompatibilidades
+      const incEl = document.getElementById('rules-incomp-list');
+      const pairs = state.reglas.incompatibles || [];
+      if (pairs.length === 0) {
+        incEl.innerHTML = `<p class="text-xs text-slate-400 italic py-2 text-center">No hay incompatibilidades configuradas.</p>`;
+      } else {
+        incEl.innerHTML = pairs.map((pair, idx) => {
+          const pA = state.personas.find((p) => p.id === pair[0]);
+          const pB = state.personas.find((p) => p.id === pair[1]);
+          return `
+            <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <div class="flex items-center gap-2 text-xs font-bold text-slate-800 min-w-0">
+                <span class="truncate">${escapeHtml(pA ? pA.nombre : 'Eliminado')}</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-extrabold shrink-0">≠</span>
+                <span class="truncate">${escapeHtml(pB ? pB.nombre : 'Eliminado')}</span>
+              </div>
+              <button type="button" data-action="delete-incomp" data-idx="${idx}" class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // MODALES BOTTOM SHEET
+    // =========================================================================
+    function openEmployeeSheet(empId = null) {
+      const emp = empId ? state.personas.find((p) => p.id === empId) : null;
+      document.getElementById('sheet-emp-title').textContent = emp ? 'Editar Persona' : 'Agregar Persona';
+      document.getElementById('emp-id').value = emp ? emp.id : '';
+      document.getElementById('emp-name').value = emp ? emp.nombre : '';
+
+      const secSel = document.getElementById('emp-sector');
+      secSel.innerHTML = state.sectores.map((s) => `<option value="${s.id}">${escapeHtml(s.nombre)}</option>`).join('');
+      if (emp && state.sectores.some((s) => s.id === emp.sector_id)) {
+        secSel.value = emp.sector_id;
+      }
+
+      document.getElementById('emp-status').value = emp ? String(emp.activo) : 'true';
+      ui.empDaysDraft = emp && Array.isArray(emp.dias_base)
+        ? [...emp.dias_base]
+        : [true, true, true, true, true, false, false];
+
+      renderEmpDaysPicker();
+      openSheet('sheet-employee');
+    }
+
+    function renderEmpDaysPicker() {
+      document.getElementById('emp-days-picker').innerHTML = DAY_LETTERS.map((letter, idx) => {
+        const on = Boolean(ui.empDaysDraft[idx]);
+        return `
+          <button type="button" data-action="toggle-emp-draft-day" data-idx="${idx}"
+            class="min-h-[44px] rounded-xl border text-xs font-extrabold transition-all active:scale-90 ${
+              on ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs' : 'bg-slate-100 text-slate-400 border-slate-200'
+            }">
+            ${letter}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openSectorSheet(sectorId = null) {
+      const sec = sectorId ? state.sectores.find((s) => s.id === sectorId) : null;
+      document.getElementById('sheet-sector-title').textContent = sec ? 'Editar Sector' : 'Nuevo Sector';
+      document.getElementById('sec-id').value = sec ? sec.id : '';
+      document.getElementById('sec-name').value = sec ? sec.nombre : '';
+      document.getElementById('sec-max').value = sec ? sec.max_simultaneos : 1;
+      ui.sectorColorDraft = sec ? sec.color : COLOR_PALETTE[0];
+      renderSectorColorPicker();
+      openSheet('sheet-sector');
+    }
+
+    function renderSectorColorPicker() {
+      document.getElementById('sec-color-picker').innerHTML = COLOR_PALETTE.map((hex) => {
+        const sel = ui.sectorColorDraft.toLowerCase() === hex.toLowerCase();
+        return `
+          <button type="button" data-action="pick-sec-color" data-color="${hex}"
+            class="w-9 h-9 rounded-full mx-auto transition-transform ${sel ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : 'opacity-75'}"
+            style="background-color: ${hex};"></button>
+        `;
+      }).join('');
+    }
+
+    function openIncompSheet() {
+      if (state.personas.length < 2) {
+        showToast('Faltan personas', 'Se necesitan al menos 2 personas para crear una regla.', 'warning');
+        return;
+      }
+      const opts = state.personas
+        .map((p) => `<option value="${p.id}">${escapeHtml(p.nombre)}${!p.activo ? ' (Inactivo)' : ''}</option>`)
+        .join('');
+      const selA = document.getElementById('incomp-emp-a');
+      const selB = document.getElementById('incomp-emp-b');
+      selA.innerHTML = opts;
+      selB.innerHTML = opts;
+      selB.selectedIndex = 1;
+      openSheet('sheet-incomp');
+    }
+
+    // =========================================================================
+    // RENDER GENERAL Y CAMBIO DE SEMANA
+    // =========================================================================
+    function renderAll() {
+      renderNavigation();
+      renderDiaTab();
+      renderSemanaTab();
+      renderEquipoTab();
+      renderReglasTab();
+    }
+
+    async function changeWeek(deltaDays) {
+      ui.weekMonday = addDays(ui.weekMonday, deltaDays);
+      ui.selectedDateISO = formatDateISO(ui.weekMonday);
+      ui.dayDirty = false;
+      renderAll();
+      if (supaClient) {
+        await loadWeekFromSupabase(ui.weekMonday);
+        renderAll();
+      }
+    }
+
+    async function goToday() {
+      ui.weekMonday = getMondayOf(TODAY_DATE);
+      ui.selectedDateISO = TODAY_ISO;
+      ui.dayDirty = false;
+      renderAll();
+      if (supaClient) {
+        await loadWeekFromSupabase(ui.weekMonday);
+        renderAll();
+      }
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    function bindEvents() {
+      // Navegación inferior
+      document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ui.activeTab = btn.dataset.nav;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      // Botón Rotar en Header
+      document.getElementById('btn-rotate-week').addEventListener('click', () => {
+        rotateCurrentWeek(true, true);
+      });
+
+      // Botones globales de navegación de semana
+      document.querySelectorAll('[data-action="prev-week"]').forEach((btn) => {
+        btn.addEventListener('click', () => changeWeek(-7));
+      });
+      document.querySelectorAll('[data-action="next-week"]').forEach((btn) => {
+        btn.addEventListener('click', () => changeWeek(7));
+      });
+      document.querySelectorAll('[data-action="go-today"]').forEach((btn) => {
+        btn.addEventListener('click', () => goToday());
+      });
+
+      // Cerrar Bottom Sheets
+      document.querySelectorAll('[data-close-sheet]').forEach((btn) => {
+        btn.addEventListener('click', () => closeSheet(btn.dataset.closeSheet));
+      });
+      ['sheet-employee', 'sheet-sector', 'sheet-incomp', 'sheet-confirm'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.addEventListener('click', (e) => {
+          if (e.target === el) closeSheet(id);
+        });
+      });
+
+      // --- PESTAÑA DÍA ---
+      document.getElementById('day-selector-row').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="select-day"]');
+        if (!btn) return;
+        ui.selectedDateISO = btn.dataset.iso;
+        ui.dayDirty = false;
+        renderDiaTab();
+      });
+
+      document.querySelectorAll('.day-subtab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ui.daySubTab = btn.dataset.subtab;
+          renderDiaTab();
+        });
+      });
+
+      document.getElementById('btn-copy-whatsapp').addEventListener('click', copyDayForWhatsApp);
+      document.getElementById('btn-recalc-today').addEventListener('click', recalculateSelectedDay);
+      document.getElementById('day-conflicts-card').addEventListener('click', (e) => {
+        if (e.target.closest('button[data-action="recalc-day"]')) {
+          recalculateSelectedDay();
+        }
+      });
+
+      document.getElementById('subview-asistencia').addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-action="set-today-status"]');
+        if (!btn) return;
+        const p = state.personas.find((x) => x.id === btn.dataset.empId);
+        if (!p) return;
+        const newStatus = btn.dataset.status;
+        const weekDates = getWeekDates(ui.weekMonday);
+        const wd = weekDates.find((w) => w.iso === ui.selectedDateISO) || weekDates[0];
+        const prevRec = getRecordFor(wd.iso, wd.index, p);
+        if (prevRec.estado === newStatus) return;
+
+        const updatedRec = {
+          fecha: wd.iso,
+          persona_id: p.id,
+          sector_id: p.sector_id,
+          estado: newStatus,
+          franja_inicio: newStatus === 'trabaja' ? prevRec.franja_inicio : null,
+          franja_fin: newStatus === 'trabaja' ? prevRec.franja_fin : null,
+          tuvo_conflicto: newStatus === 'trabaja' ? prevRec.tuvo_conflicto : false,
+        };
+        setRecordInMemory(updatedRec);
+        ui.dayDirty = true;
+        saveLocalBackup();
+        renderAll();
+        await upsertDailyRecordsToSupabase([updatedRec]);
+
+        const labels = { trabaja: 'Trabaja', falto: 'Faltó', libre: 'Libre' };
+        showToast('Asistencia actualizada', `${p.nombre} ahora figura como ${labels[newStatus]}.`, newStatus === 'falto' ? 'warning' : 'success');
+      });
+
+      // --- PESTAÑA SEMANA ---
+      document.getElementById('week-search-input').addEventListener('input', (e) => {
+        ui.weekSearch = e.target.value;
+        renderSemanaTab();
+      });
+
+      document.getElementById('week-filter-chips').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-filter]');
+        if (!btn) return;
+        if (btn.dataset.filter === 'week-status') ui.weekStatusFilter = btn.dataset.val;
+        if (btn.dataset.filter === 'week-sector') ui.weekSectorFilter = btn.dataset.val;
+        renderSemanaTab();
+      });
+
+      document.getElementById('week-cards-list').addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('button[data-action="edit-emp"]');
+        if (editBtn) {
+          openEmployeeSheet(editBtn.dataset.empId);
+          return;
+        }
+        const dayBtn = e.target.closest('button[data-action="cycle-week-day"]');
+        if (!dayBtn) return;
+        const p = state.personas.find((x) => x.id === dayBtn.dataset.empId);
+        if (!p) return;
+
+        const dateISO = dayBtn.dataset.iso;
+        const dayIdx = Number(dayBtn.dataset.dayIdx);
+        const prevRec = getRecordFor(dateISO, dayIdx, p);
+        const nextMap = { trabaja: 'falto', falto: 'libre', libre: 'trabaja' };
+        const nextEstado = nextMap[prevRec.estado] || 'trabaja';
+
+        const updatedRec = {
+          fecha: dateISO,
+          persona_id: p.id,
+          sector_id: p.sector_id,
+          estado: nextEstado,
+          franja_inicio: null,
+          franja_fin: null,
+          tuvo_conflicto: false,
+        };
+        setRecordInMemory(updatedRec);
+        if (dateISO === ui.selectedDateISO) ui.dayDirty = true;
+        saveLocalBackup();
+        renderAll();
+        await upsertDailyRecordsToSupabase([updatedRec]);
+      });
+
+      // --- PESTAÑA EQUIPO ---
+      document.getElementById('btn-open-add-emp').addEventListener('click', () => openEmployeeSheet(null));
+
+      document.getElementById('team-filter-chips').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-filter]');
+        if (!btn) return;
+        if (btn.dataset.filter === 'team-status') ui.teamStatusFilter = btn.dataset.val;
+        if (btn.dataset.filter === 'team-sector') ui.teamSectorFilter = btn.dataset.val;
+        renderEquipoTab();
+      });
+
+      document.getElementById('team-cards-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const p = state.personas.find((x) => x.id === btn.dataset.empId);
+        if (!p) return;
+
+        if (btn.dataset.action === 'edit-emp') {
+          openEmployeeSheet(p.id);
+        } else if (btn.dataset.action === 'delete-emp') {
+          openConfirmSheet(
+            'Eliminar persona',
+            `¿Seguro que deseas quitar a ${p.nombre} del equipo?`,
+            async () => {
+              state.personas = state.personas.filter((x) => x.id !== p.id);
+              state.reglas.incompatibles = (state.reglas.incompatibles || []).filter(
+                (pair) => pair[0] !== p.id && pair[1] !== p.id
+              );
+              saveLocalBackup();
+              renderAll();
+              await syncPersonaDelete(p.id);
+              await syncReglasUpsert();
+              showToast('Persona eliminada', `${p.nombre} fue quitado del equipo.`, 'info');
+            }
+          );
+        }
+      });
+
+      // --- PESTAÑA REGLAS ---
+      ['rule-start', 'rule-end', 'rule-duration'].forEach((id) => {
+        document.getElementById(id).addEventListener('change', updateRulesSlotsBadge);
+      });
+
+      document.getElementById('form-rules-main').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inicio = document.getElementById('rule-start').value;
+        const fin = document.getElementById('rule-end').value;
+        const dur = Number(document.getElementById('rule-duration').value);
+        const maxG = Math.max(1, Number(document.getElementById('rule-max-global').value));
+
+        if (generateTimeSlots(inicio, fin, dur).length === 0) {
+          showToast('Horario inválido', 'La ventana debe permitir al menos una franja.', 'error');
+          return;
+        }
+        state.reglas.inicio_descanso = inicio;
+        state.reglas.fin_descanso = fin;
+        state.reglas.duracion_min = dur;
+        state.reglas.max_global = maxG;
+
+        saveLocalBackup();
+        await syncReglasUpsert();
+        await rotateCurrentWeek(true, true);
+      });
+
+      document.getElementById('btn-open-add-sector').addEventListener('click', () => openSectorSheet(null));
+
+      document.getElementById('rules-sectors-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const secId = btn.dataset.sectorId;
+        const sec = getSector(secId);
+
+        if (btn.dataset.action === 'edit-sector') {
+          openSectorSheet(secId);
+        } else if (btn.dataset.action === 'delete-sector') {
+          if (state.sectores.length <= 1) {
+            showToast('No permitido', 'Debe quedar al menos un sector.', 'warning');
+            return;
+          }
+          const fallback = state.sectores.find((s) => s.id !== secId);
+          const count = state.personas.filter((p) => p.sector_id === secId).length;
+          const desc = count > 0
+            ? `Hay ${count} persona(s) en "${sec.nombre}". Pasarán a "${fallback.nombre}".`
+            : `¿Deseas eliminar el sector "${sec.nombre}"?`;
+
+          openConfirmSheet('Eliminar sector', desc, async () => {
+            state.sectores = state.sectores.filter((s) => s.id !== secId);
+            const moved = [];
+            state.personas.forEach((p) => {
+              if (p.sector_id === secId) {
+                p.sector_id = fallback.id;
+                moved.push(p);
+              }
+            });
+            saveLocalBackup();
+            renderAll();
+            for (const mp of moved) await syncPersonaUpsert(mp);
+            await syncSectorDelete(secId);
+            showToast('Sector eliminado', `Se eliminó "${sec.nombre}".`, 'info');
+          });
+        }
+      });
+
+      document.getElementById('btn-open-add-incomp').addEventListener('click', openIncompSheet);
+
+      document.getElementById('rules-incomp-list').addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-action="delete-incomp"]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        state.reglas.incompatibles.splice(idx, 1);
+        saveLocalBackup();
+        renderReglasTab();
+        await syncReglasUpsert();
+        showToast('Regla eliminada', 'Se quitó la incompatibilidad.', 'info');
+      });
+
+      // Conexión Supabase desde Reglas
+      document.getElementById('form-supabase').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const url = document.getElementById('supa-url').value.trim();
+        const key = document.getElementById('supa-key').value.trim();
+        if (!url || !key) {
+          showToast('Faltan datos', 'Ingresa Project URL y Anon Key.', 'warning');
+          return;
+        }
+        const ok = await connectSupabase(url, key, true);
+        if (ok) {
+          localStorage.setItem(LS_CREDS_KEY, JSON.stringify({ url, key }));
+        }
+      });
+
+      document.getElementById('btn-supa-disconnect').addEventListener('click', () => {
+        localStorage.removeItem(LS_CREDS_KEY);
+        supaClient = null;
+        updateConnectionUI(false, 'Modo Local');
+        document.getElementById('supa-url').value = '';
+        document.getElementById('supa-key').value = '';
+        showToast('Modo Local activado', 'Los datos se guardarán solo en este dispositivo.', 'info');
+      });
+
+      // Restaurar planilla 06-14
+      document.getElementById('btn-restore-base').addEventListener('click', () => {
+        openConfirmSheet(
+          'Restaurar planilla 06-14',
+          'Se restaurarán los 4 sectores, las 10 personas del turno 06:00–14:00 y se rotará la semana actual.',
+          async () => {
+            const seed = createBaseSeed();
+            state.sectores = seed.sectores;
+            state.personas = seed.personas;
+            state.reglas = seed.reglas;
+            // Limpiar semana actual para regenerar desde dias_base
+            getWeekDates(ui.weekMonday).forEach((wd) => {
+              delete state.registros_diarios[wd.iso];
+            });
+            saveLocalBackup();
+            await pushAllConfigToSupabase();
+            await rotateCurrentWeek(false, true);
+            showToast('Planilla restaurada', 'Equipo 06:00–14:00 y descansos listos.', 'success');
+          }
+        );
+      });
+
+      // --- FORMULARIO PERSONA ---
+      document.getElementById('emp-days-picker').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="toggle-emp-draft-day"]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        ui.empDaysDraft[idx] = !ui.empDaysDraft[idx];
+        renderEmpDaysPicker();
+      });
+
+      document.getElementById('form-employee').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('emp-id').value;
+        const nombre = document.getElementById('emp-name').value.trim();
+        const sector_id = document.getElementById('emp-sector').value;
+        const activo = document.getElementById('emp-status').value === 'true';
+        if (!nombre) return;
+
+        let savedEmp;
+        if (id) {
+          savedEmp = state.personas.find((x) => x.id === id);
+          if (savedEmp) {
+            savedEmp.nombre = nombre;
+            savedEmp.sector_id = sector_id;
+            savedEmp.activo = activo;
+            savedEmp.dias_base = [...ui.empDaysDraft];
+          }
+          showToast('Cambios guardados', `Se actualizó a ${nombre}.`, 'success');
+        } else {
+          savedEmp = {
+            id: uid('p'),
+            nombre,
+            sector_id,
+            activo,
+            dias_base: [...ui.empDaysDraft],
+          };
+          state.personas.push(savedEmp);
+          showToast('Persona agregada', `${nombre} se sumó al equipo.`, 'success');
+        }
+
+        saveLocalBackup();
+        closeSheet('sheet-employee');
+        renderAll();
+        if (savedEmp) await syncPersonaUpsert(savedEmp);
+      });
+
+      // --- FORMULARIO SECTOR ---
+      document.getElementById('sec-color-picker').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="pick-sec-color"]');
+        if (!btn) return;
+        ui.sectorColorDraft = btn.dataset.color;
+        renderSectorColorPicker();
+      });
+
+      document.getElementById('form-sector').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('sec-id').value;
+        const nombre = document.getElementById('sec-name').value.trim();
+        const max_simultaneos = Math.max(1, Number(document.getElementById('sec-max').value) || 1);
+        if (!nombre) return;
+
+        let savedSec;
+        if (id) {
+          savedSec = state.sectores.find((s) => s.id === id);
+          if (savedSec) {
+            savedSec.nombre = nombre;
+            savedSec.max_simultaneos = max_simultaneos;
+            savedSec.color = ui.sectorColorDraft;
+          }
+          showToast('Sector actualizado', `"${nombre}" guardado.`, 'success');
+        } else {
+          savedSec = {
+            id: uid('s'),
+            nombre,
+            color: ui.sectorColorDraft,
+            max_simultaneos,
+          };
+          state.sectores.push(savedSec);
+          showToast('Sector creado', `Se agregó "${nombre}".`, 'success');
+        }
+
+        saveLocalBackup();
+        closeSheet('sheet-sector');
+        renderAll();
+        if (savedSec) await syncSectorUpsert(savedSec);
+      });
+
+      // --- FORMULARIO INCOMPATIBILIDAD ---
+      document.getElementById('form-incomp').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const a = document.getElementById('incomp-emp-a').value;
+        const b = document.getElementById('incomp-emp-b').value;
+        if (!a || !b || a === b) {
+          showToast('Selección inválida', 'Elige dos personas distintas.', 'warning');
+          return;
+        }
+        if (areIncompatible(a, b)) {
+          showToast('Regla existente', 'Esa pareja ya está cargada.', 'warning');
+          return;
+        }
+        state.reglas.incompatibles.push([a, b]);
+        saveLocalBackup();
+        closeSheet('sheet-incomp');
+        renderReglasTab();
+        await syncReglasUpsert();
+        showToast('Regla agregada', 'Pulsa "Rotar" para aplicarla a los descansos.', 'success');
+      });
+
+      // --- CONFIRMACIÓN ---
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+        closeSheet('sheet-confirm');
+        ui.confirmAction = null;
+      });
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        if (typeof ui.confirmAction === 'function') ui.confirmAction();
+        closeSheet('sheet-confirm');
+        ui.confirmAction = null;
+      });
+    }
+
+    // =========================================================================
+    // ARRANQUE DE LA APLICACIÓN
+    // =========================================================================
+    async function bootstrap() {
+      bindEvents();
+      loadLocalBackup();
+
+      // Si la semana actual aún no tiene descansos calculados, calcularlos automáticamente
+      if (!weekHasAnyBreaks(ui.weekMonday)) {
+        await rotateCurrentWeek(false, false);
+      } else {
+        renderAll();
+      }
+
+      // Intentar conectar a Supabase si existen credenciales configuradas
+      const creds = getEffectiveCredentials();
+      if (creds.url && creds.key) {
+        await connectSupabase(creds.url, creds.key, false);
+      } else {
+        updateConnectionUI(false, 'Modo Local');
+      }
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
