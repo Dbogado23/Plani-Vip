@@ -10,8 +10,8 @@
   <meta name="apple-mobile-web-app-title" content="TurnoFlow" />
   <title>Día | TurnoFlow — Gestión de Turnos 06:00–14:00</title>
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <!-- Tailwind CSS CDN (no envía CORS en su redirect 302, por eso se omite crossorigin) -->
+  <script src="https://cdn.tailwindcss.com" referrerpolicy="no-referrer"></script>
 
   <!-- Supabase JS v2 UMD CDN -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -57,12 +57,6 @@
     :where(a:any-link, button, input, select, textarea):focus-visible {
       outline: 2px solid #4f46e5;
       outline-offset: 2px;
-    }
-    @media (pointer: coarse) {
-      :where(button, select, input:not([type="checkbox"], [type="radio"])) {
-        min-block-size: 44px;
-        min-inline-size: 44px;
-      }
     }
     .color-swatch {
       forced-color-adjust: none;
