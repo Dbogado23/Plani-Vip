@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="TurnoFlow" />
-  <title>Día | TurnoFlow — Gestión de Turnos 06:00–14:00</title>
+  <meta name="apple-mobile-web-app-title" content="Plani" />
+  <title>Día | Plani — Gestión de Turnos 06:00–14:00</title>
 
   <!-- Tailwind CSS CDN (no envía CORS en su redirect 302, por eso se omite crossorigin) -->
   <script src="https://cdn.tailwindcss.com" referrerpolicy="no-referrer"></script>
@@ -169,12 +169,12 @@
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <h1 class="text-base font-extrabold text-slate-900 tracking-tight leading-none">TurnoFlow</h1>
+              <h1 class="text-base font-extrabold text-slate-900 tracking-tight leading-none">Plani</h1>
               <span class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold leading-none">06–14</span>
             </div>
             <div id="sync-indicator" class="flex items-center gap-1.5 mt-1">
               <span class="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true"></span>
-              <span class="text-[11px] font-semibold text-slate-600 truncate">Modo Local</span>
+              <span class="text-[11px] font-semibold text-slate-600 truncate">Offline · Datos locales</span>
             </div>
           </div>
         </div>
@@ -484,7 +484,7 @@
               <p class="text-[11px] text-slate-600">Guarda el histórico diario en PostgreSQL</p>
             </div>
             <span id="supa-status-pill" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-700 shrink-0">
-              Modo Local
+              Offline · Datos locales
             </span>
           </div>
 
@@ -519,7 +519,7 @@
                 type="button"
                 class="min-h-[44px] px-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold transition-all"
               >
-                Modo Local
+                Usar datos locales
               </button>
             </div>
           </form>
@@ -711,8 +711,11 @@
     const SUPABASE_URL = 'https://fyharfroqkqybqsqwzao.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_U8SS-IrENeoBkyijpxuh2A_MA2_vUcf';
 
-    const LS_DATA_KEY = 'turnoflow_supabase_backup_v1';
-    const LS_CREDS_KEY = 'turnoflow_supabase_creds_v1';
+    const LS_DATA_KEY = 'plani_supabase_backup_v1';
+    const LS_CREDS_KEY = 'plani_supabase_creds_v1';
+    const LEGACY_LS_DATA_KEY = 'turnoflow_supabase_backup_v1';
+    const LEGACY_LS_CREDS_KEY = 'turnoflow_supabase_creds_v1';
+    let manualLocalMode = false;
 
     // =========================================================================
     // CONSTANTES DE CALENDARIO Y PALETA
@@ -855,8 +858,11 @@
 
     function loadLocalBackup() {
       try {
-        const raw = localStorage.getItem(LS_DATA_KEY);
+        const raw = localStorage.getItem(LS_DATA_KEY) || localStorage.getItem(LEGACY_LS_DATA_KEY);
         if (!raw) return false;
+        if (!localStorage.getItem(LS_DATA_KEY)) {
+          localStorage.setItem(LS_DATA_KEY, raw);
+        }
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.sectores) && Array.isArray(parsed.personas)) {
           state = {
@@ -887,8 +893,12 @@
     // =========================================================================
     function getEffectiveCredentials() {
       try {
-        const saved = JSON.parse(localStorage.getItem(LS_CREDS_KEY) || 'null');
+        const rawCreds = localStorage.getItem(LS_CREDS_KEY) || localStorage.getItem(LEGACY_LS_CREDS_KEY);
+        const saved = JSON.parse(rawCreds || 'null');
         if (saved && saved.url && saved.key) {
+          if (!localStorage.getItem(LS_CREDS_KEY)) {
+            localStorage.setItem(LS_CREDS_KEY, rawCreds);
+          }
           return { url: saved.url.trim(), key: saved.key.trim(), source: 'override' };
         }
       } catch (e) {}
@@ -904,41 +914,77 @@
       return { url: '', key: '', source: 'none' };
     }
 
-    function updateConnectionUI(connected, note) {
-      isSupabaseConnected = connected;
+    function updateConnectionUI(status) {
+      const normalized =
+        status === true || status === 'online'
+          ? (navigator.onLine ? 'online' : 'offline')
+          : status === 'connecting'
+          ? 'connecting'
+          : status === 'offline' || !navigator.onLine
+          ? 'offline'
+          : 'local';
+
+      isSupabaseConnected = normalized === 'online';
       const ind = document.getElementById('sync-indicator');
       const pill = document.getElementById('supa-status-pill');
 
-      if (connected) {
+      const config = {
+        online: {
+          dot: 'bg-emerald-500',
+          textCls: 'text-emerald-700',
+          label: 'Conectado · Online',
+          pillCls: 'bg-emerald-50 text-emerald-700',
+        },
+        connecting: {
+          dot: 'bg-amber-400 animate-pulse',
+          textCls: 'text-slate-600',
+          label: 'Conectando...',
+          pillCls: 'bg-amber-50 text-amber-700',
+        },
+        offline: {
+          dot: 'bg-rose-500',
+          textCls: 'text-rose-700',
+          label: 'Offline · Sin internet',
+          pillCls: 'bg-rose-50 text-rose-700',
+        },
+        local: {
+          dot: 'bg-amber-400',
+          textCls: 'text-slate-600',
+          label: 'Offline · Datos locales',
+          pillCls: 'bg-amber-50 text-amber-700',
+        },
+      }[normalized];
+
+      if (ind) {
         ind.innerHTML = `
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span class="text-[11px] font-semibold text-emerald-700 truncate">${escapeHtml(note || 'Supabase')}</span>
+          <span class="w-2 h-2 rounded-full ${config.dot}" aria-hidden="true"></span>
+          <span class="text-[11px] font-semibold ${config.textCls} truncate">${config.label}</span>
         `;
-        if (pill) {
-          pill.className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 shrink-0';
-          pill.textContent = 'Supabase Conectado';
-        }
-      } else {
-        ind.innerHTML = `
-          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span class="text-[11px] font-semibold text-slate-500 truncate">${escapeHtml(note || 'Modo Local')}</span>
-        `;
-        if (pill) {
-          pill.className = 'px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-700 shrink-0';
-          pill.textContent = 'Modo Local';
-        }
+      }
+      if (pill) {
+        pill.className = `px-2.5 py-1 rounded-xl text-[11px] font-bold ${config.pillCls} shrink-0`;
+        pill.textContent = config.label;
       }
     }
 
     async function connectSupabase(url, key, showFeedback = false) {
+      if (!navigator.onLine) {
+        supaClient = null;
+        updateConnectionUI('offline');
+        if (showFeedback) {
+          showToast('Sin internet', 'Trabajando offline con datos locales.', 'warning');
+        }
+        return false;
+      }
+
       if (!url || !key || !window.supabase || typeof window.supabase.createClient !== 'function') {
         supaClient = null;
-        updateConnectionUI(false, 'Modo Local');
+        updateConnectionUI('local');
         return false;
       }
 
       try {
-        updateConnectionUI(false, 'Conectando...');
+        updateConnectionUI('connecting');
         const client = window.supabase.createClient(url, key);
 
         // Probar lectura de tablas principales
@@ -953,7 +999,8 @@
         if (regRes.error) throw regRes.error;
 
         supaClient = client;
-        updateConnectionUI(true, 'Supabase');
+        manualLocalMode = false;
+        updateConnectionUI('online');
 
         // Si las tablas están vacías, subir la planilla inicial 06-14 automáticamente
         const dbHasData = (secRes.data && secRes.data.length > 0) || (perRes.data && perRes.data.length > 0);
@@ -979,15 +1026,15 @@
         renderAll();
 
         if (showFeedback) {
-          showToast('Supabase conectado', 'Sincronización con la base de datos activa.', 'success');
+          showToast('Conectado · Online', 'Sincronización con Supabase activa.', 'success');
         }
         return true;
       } catch (err) {
         console.error('Error conectando con Supabase:', err);
         supaClient = null;
-        updateConnectionUI(false, 'Modo Local');
+        updateConnectionUI(navigator.onLine ? 'local' : 'offline');
         if (showFeedback) {
-          showToast('No se pudo conectar', err.message || 'Verifica URL, Key y que las tablas existan.', 'error');
+          showToast('No se pudo conectar', err.message || 'Verifica tu internet, URL, Key y que las tablas existan.', 'error');
         }
         return false;
       }
@@ -1054,7 +1101,8 @@
         if (error) throw error;
       } catch (err) {
         console.error('Error haciendo upsert en registros_diarios:', err);
-        showToast('Aviso de sincronización', 'Guardado local OK, pero falló el envío a Supabase.', 'warning');
+        updateConnectionUI(navigator.onLine ? 'local' : 'offline');
+        showToast('Offline · Datos locales', 'Guardado local OK, pero falló la sincronización con Supabase.', 'warning');
       }
     }
 
@@ -1669,7 +1717,7 @@
       ['dia', 'semana', 'equipo', 'reglas'].forEach((tab) => {
         document.getElementById(`tab-${tab}`).classList.toggle('hidden', ui.activeTab !== tab);
       });
-      document.title = `${TAB_TITLES[ui.activeTab] || 'Día'} | TurnoFlow — Gestión de Turnos 06:00–14:00`;
+      document.title = `${TAB_TITLES[ui.activeTab] || 'Día'} | Plani — Gestión de Turnos 06:00–14:00`;
     }
 
     // =========================================================================
@@ -2622,12 +2670,36 @@
       });
 
       document.getElementById('btn-supa-disconnect').addEventListener('click', () => {
+        manualLocalMode = true;
         localStorage.removeItem(LS_CREDS_KEY);
+        localStorage.removeItem(LEGACY_LS_CREDS_KEY);
         supaClient = null;
-        updateConnectionUI(false, 'Modo Local');
+        updateConnectionUI('local');
         document.getElementById('supa-url').value = '';
         document.getElementById('supa-key').value = '';
-        showToast('Modo Local activado', 'Los datos se guardarán solo en este dispositivo.', 'info');
+        showToast('Offline · Datos locales', 'Los datos se guardarán solo en este dispositivo.', 'info');
+      });
+
+      // Detectar cortes y recuperación de internet en tiempo real
+      window.addEventListener('offline', () => {
+        updateConnectionUI('offline');
+        showToast('Sin internet', 'Plani sigue funcionando offline con datos locales.', 'warning');
+      });
+
+      window.addEventListener('online', async () => {
+        if (manualLocalMode) {
+          updateConnectionUI('local');
+          return;
+        }
+        const creds = getEffectiveCredentials();
+        if (creds.url && creds.key) {
+          const ok = await connectSupabase(creds.url, creds.key, false);
+          if (ok) {
+            showToast('Conectado · Online', 'Se recuperó internet y se sincronizó con Supabase.', 'success');
+          }
+        } else {
+          updateConnectionUI('local');
+        }
       });
 
       // Restaurar planilla 06-14
@@ -2796,10 +2868,12 @@
 
       // Intentar conectar a Supabase si existen credenciales configuradas
       const creds = getEffectiveCredentials();
-      if (creds.url && creds.key) {
+      if (!navigator.onLine) {
+        updateConnectionUI('offline');
+      } else if (creds.url && creds.key) {
         await connectSupabase(creds.url, creds.key, false);
       } else {
-        updateConnectionUI(false, 'Modo Local');
+        updateConnectionUI('local');
       }
     }
 

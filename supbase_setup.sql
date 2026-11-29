@@ -1,5 +1,5 @@
 -- ============================================================================
--- TURNOFLOW — ESQUEMA DE BASE DE DATOS EN SUPABASE (POSTGRESQL)
+-- PLANI — ESQUEMA DE BASE DE DATOS EN SUPABASE (POSTGRESQL)
 -- Pega y ejecuta este script completo en: Supabase -> SQL Editor -> New Query
 -- ============================================================================
 
