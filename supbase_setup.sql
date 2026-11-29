@@ -42,8 +42,27 @@ CREATE TABLE IF NOT EXISTS public.registros_diarios (
   franja_inicio TEXT,
   franja_fin TEXT,
   tuvo_conflicto BOOLEAN NOT NULL DEFAULT false,
+  estado_descanso TEXT NOT NULL DEFAULT 'programado' CHECK (estado_descanso IN ('programado', 'completado', 'omitido')),
+  manual_override BOOLEAN NOT NULL DEFAULT false,
+  nota TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (fecha, persona_id)
+);
+
+-- Migración idempotente para bases existentes
+ALTER TABLE public.registros_diarios
+  ADD COLUMN IF NOT EXISTS estado_descanso TEXT NOT NULL DEFAULT 'programado',
+  ADD COLUMN IF NOT EXISTS manual_override BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS nota TEXT;
+
+-- 5. Configuración Operativa Diaria (Modo Alta Demanda y franjas bloqueadas por fecha)
+CREATE TABLE IF NOT EXISTS public.config_diaria (
+  fecha DATE PRIMARY KEY,
+  alta_demanda BOOLEAN NOT NULL DEFAULT false,
+  max_global_override INTEGER,
+  duracion_override INTEGER,
+  franjas_bloqueadas JSONB NOT NULL DEFAULT '[]'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- Índices útiles para consultas rápidas por rango de fechas y reportes
@@ -57,6 +76,7 @@ ALTER TABLE public.sectores ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.personas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reglas ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.registros_diarios ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.config_diaria ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "allow_all_sectores" ON public.sectores;
 CREATE POLICY "allow_all_sectores" ON public.sectores FOR ALL USING (true) WITH CHECK (true);
@@ -70,6 +90,9 @@ CREATE POLICY "allow_all_reglas" ON public.reglas FOR ALL USING (true) WITH CHEC
 DROP POLICY IF EXISTS "allow_all_registros" ON public.registros_diarios;
 CREATE POLICY "allow_all_registros" ON public.registros_diarios FOR ALL USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "allow_all_config_diaria" ON public.config_diaria;
+CREATE POLICY "allow_all_config_diaria" ON public.config_diaria FOR ALL USING (true) WITH CHECK (true);
+
 -- ============================================================================
 -- VISTA DE ANÁLISIS HISTÓRICO (Para que el administrador revise en Supabase)
 -- ============================================================================
@@ -79,6 +102,8 @@ SELECT
   s.nombre AS sector,
   COUNT(*) FILTER (WHERE r.estado = 'trabaja') AS dias_trabajados,
   COUNT(*) FILTER (WHERE r.estado = 'falto') AS total_faltas,
+  COUNT(*) FILTER (WHERE r.estado = 'trabaja' AND r.estado_descanso = 'completado') AS descansos_completados,
+  COUNT(*) FILTER (WHERE r.estado = 'trabaja' AND r.estado_descanso = 'omitido') AS descansos_omitidos,
   COUNT(*) FILTER (WHERE r.tuvo_conflicto = true) AS descansos_con_conflicto,
   MIN(r.fecha) AS desde_fecha,
   MAX(r.fecha) AS hasta_fecha

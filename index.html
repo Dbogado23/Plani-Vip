@@ -207,6 +207,45 @@
       background-color: var(--bar-color, #10b981);
       border-radius: 9999px;
     }
+
+    /* Native HTML switch control + fallback for browsers without native switch */
+    input[type="checkbox"][switch] {
+      accent-color: #d97706;
+      margin: 0;
+      cursor: pointer;
+    }
+    input[type="checkbox"][switch]:focus-visible {
+      outline: 3px solid #4f46e5;
+      outline-offset: 3px;
+    }
+    .js-no-native-switch input[type="checkbox"][switch] {
+      appearance: none;
+      position: relative;
+      width: 3rem;
+      height: 1.75rem;
+      border-radius: 9999px;
+      background-color: #cbd5e1;
+      transition: background-color 0.18s ease;
+      flex-shrink: 0;
+    }
+    .js-no-native-switch input[type="checkbox"][switch]::after {
+      content: "";
+      position: absolute;
+      top: 0.1875rem;
+      left: 0.1875rem;
+      width: 1.375rem;
+      height: 1.375rem;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      box-shadow: 0 1px 2px rgb(15 23 42 / 0.2);
+      transition: transform 0.18s ease;
+    }
+    .js-no-native-switch input[type="checkbox"][switch]:checked {
+      background-color: #d97706;
+    }
+    .js-no-native-switch input[type="checkbox"][switch]:checked::after {
+      transform: translateX(1.25rem);
+    }
   </style>
 </head>
 <body class="bg-slate-200/80 text-slate-800 font-sans antialiased min-h-[100dvh] flex justify-center">
@@ -236,15 +275,15 @@
         </div>
 
         <button
-          id="btn-rotate-week"
+          id="btn-header-demand"
           type="button"
-          class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold shadow-sm shadow-indigo-600/25 transition-all shrink-0"
-          title="Rotar descansos de la semana visible"
+          class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold transition-all shrink-0"
+          aria-pressed="false"
         >
-          <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
-          <span>Rotar</span>
+          <span>Alta demanda</span>
         </button>
       </div>
     </header>
@@ -297,8 +336,22 @@
         <!-- 7 Botones Táctiles de Días (L..D con número) -->
         <div id="day-selector-row" class="grid grid-cols-7 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-xs"></div>
 
-        <!-- Resumen Rápido -->
+        <!-- Resumen Rápido (KPIs accionables) -->
         <div id="day-summary-chips" class="grid grid-cols-3 gap-2"></div>
+
+        <!-- Banner Modo Alta Demanda del Día -->
+        <div id="day-demand-banner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+              <span aria-hidden="true">⚡</span>
+              <span>Alta demanda activa hoy</span>
+            </p>
+            <p id="day-demand-summary" class="text-[11px] font-semibold text-amber-800 mt-0.5 truncate"></p>
+          </div>
+          <button type="button" data-action="open-day-demand" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-95 text-white text-xs font-bold shrink-0">
+            Configurar
+          </button>
+        </div>
 
         <!-- Banner Contextual para Recalcular Día -->
         <div id="day-recalc-alert" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2.5">
@@ -340,7 +393,10 @@
         <!-- Sub-vista Descansos -->
         <div id="subview-descansos" class="space-y-3">
           <div class="flex items-center justify-between gap-2 px-0.5">
-            <p id="timeline-meta" class="text-[11px] font-semibold text-slate-600 truncate"></p>
+            <div class="min-w-0">
+              <p id="timeline-meta" class="text-[11px] font-semibold text-slate-600 truncate"></p>
+              <p class="text-[11px] text-slate-500">Toca un nombre para marcar, mover o cambiar turno</p>
+            </div>
             <button
               id="btn-copy-whatsapp"
               type="button"
@@ -633,7 +689,7 @@
 
     <!-- ==================== NAVEGACIÓN INFERIOR FIJA ==================== -->
     <nav aria-label="Navegación principal" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 pt-1.5 pb-safe">
-      <div class="grid grid-cols-4 gap-1">
+      <div class="grid grid-cols-5 gap-1 items-center">
         <button type="button" data-nav="dia" aria-current="page" class="nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all">
           <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -648,6 +704,19 @@
           <span class="text-[11px] font-bold">Semana</span>
         </button>
 
+        <div class="flex justify-center">
+          <button
+            id="btn-quick-actions"
+            type="button"
+            aria-label="Acciones rápidas"
+            class="w-12 h-12 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-md shadow-indigo-600/30 flex items-center justify-center transition-all"
+          >
+            <svg class="w-6 h-6" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5" />
+            </svg>
+          </button>
+        </div>
+
         <button type="button" data-nav="equipo" class="nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all">
           <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -659,7 +728,7 @@
           <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
           </svg>
-          <span class="text-[11px] font-bold">Reglas</span>
+          <span class="text-[11px] font-bold">Ajustes</span>
         </button>
       </div>
     </nav>
@@ -806,6 +875,199 @@
     </div>
   </dialog>
 
+  <!-- ==================== BOTTOM SHEET: ACCIONES RÁPIDAS (+) ==================== -->
+  <dialog id="sheet-quick-actions" class="bottom-sheet" closedby="any" aria-labelledby="sheet-qa-title">
+    <div class="w-full bg-white rounded-t-3xl shadow-2xl max-h-[90dvh] overflow-y-auto pb-safe">
+      <div class="flex justify-center pt-3 pb-1" aria-hidden="true"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
+      <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+        <h1 id="sheet-qa-title" class="text-base font-extrabold text-slate-900">Acciones rápidas</h1>
+        <button type="button" data-close-sheet="sheet-quick-actions" aria-label="Cerrar" class="w-11 h-11 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="p-4 grid grid-cols-1 gap-2.5">
+        <button type="button" data-qa="rotate-week" autofocus class="w-full min-h-[56px] p-3.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center gap-3 text-left transition-all active:scale-[0.98]">
+          <span class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-extrabold text-slate-900">Rotar descansos de la semana</span>
+            <span class="block text-xs text-slate-600">Distribuye los descansos de la semana visible</span>
+          </span>
+        </button>
+
+        <button type="button" data-qa="day-demand" class="w-full min-h-[56px] p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 flex items-center gap-3 text-left transition-all active:scale-[0.98]">
+          <span class="w-10 h-10 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-extrabold text-slate-900">Modo Alta Demanda (hoy)</span>
+            <span class="block text-xs text-slate-600">Reduce cupos o bloquea franjas pico solo hoy</span>
+          </span>
+        </button>
+
+        <button type="button" data-qa="add-emp" class="w-full min-h-[56px] p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center gap-3 text-left transition-all active:scale-[0.98]">
+          <span class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-extrabold text-slate-900">Agregar persona al equipo</span>
+            <span class="block text-xs text-slate-600">Crear integrante con sector y días habituales</span>
+          </span>
+        </button>
+
+        <button type="button" data-qa="copy-whatsapp" class="w-full min-h-[56px] p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 flex items-center gap-3 text-left transition-all active:scale-[0.98]">
+          <span class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" /></svg>
+          </span>
+          <span class="min-w-0">
+            <span class="block text-sm font-extrabold text-slate-900">Copiar descansos para WhatsApp</span>
+            <span class="block text-xs text-slate-600">Resumen del día seleccionado listo para pegar</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ==================== BOTTOM SHEET: GESTIONAR DESCANSO EN VIVO ==================== -->
+  <dialog id="sheet-break-action" class="bottom-sheet" closedby="any" aria-labelledby="sheet-break-title">
+    <div class="w-full bg-white rounded-t-3xl shadow-2xl max-h-[90dvh] overflow-y-auto pb-safe">
+      <div class="flex justify-center pt-3 pb-1" aria-hidden="true"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
+      <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 id="sheet-break-title" class="text-base font-extrabold text-slate-900 truncate">Gestionar descanso</h1>
+          <p id="sheet-break-subtitle" class="text-xs font-semibold text-slate-600 truncate"></p>
+        </div>
+        <button type="button" data-close-sheet="sheet-break-action" aria-label="Cerrar" class="w-11 h-11 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <form id="form-break-action" class="p-5 space-y-4">
+        <input type="hidden" id="ba-emp-id" />
+
+        <fieldset>
+          <legend class="block text-xs font-bold text-slate-700 mb-2">Estado real del descanso</legend>
+          <div id="ba-status-picker" class="bg-slate-100 p-1 rounded-2xl grid grid-cols-3 gap-1">
+            <div>
+              <input type="radio" id="ba-st-programado" name="ba-status" value="programado" class="visually-hidden" checked />
+              <label for="ba-st-programado" class="ba-status-pill min-h-[44px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all">Programado</label>
+            </div>
+            <div>
+              <input type="radio" id="ba-st-completado" name="ba-status" value="completado" class="visually-hidden" />
+              <label for="ba-st-completado" class="ba-status-pill min-h-[44px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all">✓ Salió</label>
+            </div>
+            <div>
+              <input type="radio" id="ba-st-omitido" name="ba-status" value="omitido" class="visually-hidden" />
+              <label for="ba-st-omitido" class="ba-status-pill min-h-[44px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all">No salió</label>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-600 mt-1.5">Al marcar <strong>Salió</strong> o <strong>No salió</strong>, su registro queda protegido frente a futuras recalculaciones del día.</p>
+        </fieldset>
+
+        <fieldset id="ba-slot-section">
+          <legend class="block text-xs font-bold text-slate-700 mb-2">Mover a otra franja</legend>
+          <div id="ba-slot-picker" class="grid grid-cols-2 gap-2"></div>
+        </fieldset>
+
+        <div id="ba-swap-section">
+          <label for="ba-swap-select" class="block text-xs font-bold text-slate-700 mb-1.5">O intercambiar horario (1↔1) con</label>
+          <div class="flex gap-2">
+            <select id="ba-swap-select" name="ba_swap" class="plani-select flex-1 min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-semibold text-slate-900"></select>
+            <button type="button" id="btn-ba-swap" class="min-h-[46px] px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold shrink-0">Cambiar</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="ba-note" class="block text-xs font-bold text-slate-700 mb-1.5">Nota operativa (opcional)</label>
+          <div class="flex flex-wrap gap-1.5 mb-2" id="ba-note-chips">
+            <button type="button" data-note-chip="Pico de vuelos" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Pico de vuelos</button>
+            <button type="button" data-note-chip="Cobertura sector" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Cobertura sector</button>
+            <button type="button" data-note-chip="Cambio acordado" class="min-h-[34px] px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Cambio acordado</button>
+          </div>
+          <input type="text" id="ba-note" name="ba_note" maxlength="80" placeholder="Ej. Cubriendo recepción, salió más tarde..." class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-4 text-base font-medium text-slate-900" />
+        </div>
+
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" data-close-sheet="sheet-break-action" class="flex-1 min-h-[48px] rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">Cancelar</button>
+          <button type="submit" class="flex-1 min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm">Guardar cambio</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- ==================== BOTTOM SHEET: MODO ALTA DEMANDA (POR DÍA) ==================== -->
+  <dialog id="sheet-day-demand" class="bottom-sheet" closedby="any" aria-labelledby="sheet-demand-title">
+    <div class="w-full bg-white rounded-t-3xl shadow-2xl max-h-[90dvh] overflow-y-auto pb-safe">
+      <div class="flex justify-center pt-3 pb-1" aria-hidden="true"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
+      <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 id="sheet-demand-title" class="text-base font-extrabold text-slate-900">Modo Alta Demanda</h1>
+          <p id="sheet-demand-date-label" class="text-xs font-semibold text-slate-600 truncate"></p>
+        </div>
+        <button type="button" data-close-sheet="sheet-day-demand" aria-label="Cerrar" class="w-11 h-11 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <form id="form-day-demand" class="p-5 space-y-4">
+        <label for="demand-enabled" class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 cursor-pointer">
+          <span class="min-w-0">
+            <span class="block text-sm font-extrabold text-amber-950">Activar Alta Demanda solo hoy</span>
+            <span class="block text-[11px] text-amber-800">No modifica tus Ajustes semanales base</span>
+          </span>
+          <input id="demand-enabled" name="demand_enabled" type="checkbox" switch />
+        </label>
+
+        <div id="demand-controls-group" class="space-y-4">
+          <div>
+            <label for="demand-max-global" class="block text-xs font-bold text-slate-700 mb-1.5">Máximo simultáneo hoy</label>
+            <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-2xl p-1.5 gap-2">
+              <button type="button" data-step-num="demand-max-global" data-delta="-1" data-min="1" data-max="20" aria-label="Disminuir máximo simultáneo hoy" class="w-11 h-11 rounded-xl bg-white border border-slate-200/90 hover:bg-slate-100 active:scale-95 text-slate-700 text-lg font-bold flex items-center justify-center shrink-0">−</button>
+              <div class="flex items-baseline justify-center gap-1.5 min-w-0">
+                <input type="text" id="demand-max-global" name="demand_max_global" inputmode="numeric" pattern="^[1-9]\d?$" value="1" required class="w-12 text-center bg-transparent text-base font-extrabold tabular-nums text-slate-900" />
+                <span class="text-xs font-semibold text-slate-600">personas</span>
+              </div>
+              <button type="button" data-step-num="demand-max-global" data-delta="1" data-min="1" data-max="20" aria-label="Aumentar máximo simultáneo hoy" class="w-11 h-11 rounded-xl bg-white border border-slate-200/90 hover:bg-slate-100 active:scale-95 text-slate-700 text-lg font-bold flex items-center justify-center shrink-0">+</button>
+            </div>
+          </div>
+
+          <fieldset>
+            <legend class="block text-xs font-bold text-slate-700 mb-1.5">Duración de descansos hoy</legend>
+            <div id="demand-dur-picker" class="grid grid-cols-4 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+              <div>
+                <input type="radio" id="ddur-base" name="demand-dur" value="" class="visually-hidden" checked />
+                <label for="ddur-base" class="ddur-pill min-h-[42px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all">Base</label>
+              </div>
+              <div>
+                <input type="radio" id="ddur-15" name="demand-dur" value="15" class="visually-hidden" />
+                <label for="ddur-15" class="ddur-pill min-h-[42px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all">15m</label>
+              </div>
+              <div>
+                <input type="radio" id="ddur-20" name="demand-dur" value="20" class="visually-hidden" />
+                <label for="ddur-20" class="ddur-pill min-h-[42px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all">20m</label>
+              </div>
+              <div>
+                <input type="radio" id="ddur-30" name="demand-dur" value="30" class="visually-hidden" />
+                <label for="ddur-30" class="ddur-pill min-h-[42px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all">30m</label>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+
+        <fieldset>
+          <legend class="block text-xs font-bold text-slate-700 mb-1.5">Franjas bloqueadas hoy (picos sin salidas)</legend>
+          <div id="demand-blocked-slots" class="grid grid-cols-2 gap-2"></div>
+        </fieldset>
+
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" data-close-sheet="sheet-day-demand" class="flex-1 min-h-[48px] rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">Cancelar</button>
+          <button type="submit" class="flex-1 min-h-[48px] rounded-2xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold shadow-sm">Aplicar y recalcular</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
   <!-- ==================== SCRIPT ÚNICO (ESTÁNDAR, SIN MÓDULOS EXTERNOS) ==================== -->
   <script>
     // =========================================================================
@@ -866,6 +1128,8 @@
         },
         // Mapa indexado por fecha ISO 'YYYY-MM-DD' -> { [persona_id]: registro }
         registros_diarios: {},
+        // Configuración operativa puntual por fecha ISO 'YYYY-MM-DD'
+        config_diaria: {},
       };
     }
 
@@ -981,6 +1245,9 @@
             },
             registros_diarios: parsed.registros_diarios && typeof parsed.registros_diarios === 'object'
               ? parsed.registros_diarios
+              : {},
+            config_diaria: parsed.config_diaria && typeof parsed.config_diaria === 'object'
+              ? parsed.config_diaria
               : {},
           };
           return true;
@@ -1178,6 +1445,7 @@
             if (!state.registros_diarios[row.fecha]) {
               state.registros_diarios[row.fecha] = {};
             }
+            const existing = state.registros_diarios[row.fecha][row.persona_id] || {};
             state.registros_diarios[row.fecha][row.persona_id] = {
               fecha: row.fecha,
               persona_id: row.persona_id,
@@ -1186,10 +1454,31 @@
               franja_inicio: row.franja_inicio || null,
               franja_fin: row.franja_fin || null,
               tuvo_conflicto: Boolean(row.tuvo_conflicto),
+              estado_descanso: row.estado_descanso || existing.estado_descanso || 'programado',
+              manual_override: row.manual_override !== undefined ? Boolean(row.manual_override) : Boolean(existing.manual_override),
+              nota: row.nota !== undefined ? (row.nota || '') : (existing.nota || ''),
             };
           });
-          saveLocalBackup();
         }
+
+        // Cargar configuración operativa diaria si la tabla config_diaria ya existe
+        const cfgRes = await supaClient
+          .from('config_diaria')
+          .select('*')
+          .gte('fecha', startISO)
+          .lte('fecha', endISO);
+        if (!cfgRes.error && Array.isArray(cfgRes.data)) {
+          cfgRes.data.forEach((row) => {
+            state.config_diaria[row.fecha] = {
+              fecha: row.fecha,
+              alta_demanda: Boolean(row.alta_demanda),
+              max_global_override: row.max_global_override ? Number(row.max_global_override) : null,
+              duracion_override: row.duracion_override ? Number(row.duracion_override) : null,
+              franjas_bloqueadas: Array.isArray(row.franjas_bloqueadas) ? row.franjas_bloqueadas : [],
+            };
+          });
+        }
+        saveLocalBackup();
       } catch (err) {
         console.error('Error cargando registros de la semana:', err);
       }
@@ -1201,11 +1490,37 @@
         const { error } = await supaClient
           .from('registros_diarios')
           .upsert(records, { onConflict: 'fecha,persona_id' });
-        if (error) throw error;
+        if (error) {
+          // Retrocompatibilidad si aún no se ejecutó la migración SQL de columnas nuevas
+          const msg = String(error.message || '');
+          if (msg.includes('estado_descanso') || msg.includes('manual_override') || msg.includes('nota') || error.code === '42703' || error.code === 'PGRST204') {
+            const legacyRows = records.map(({ fecha, persona_id, sector_id, estado, franja_inicio, franja_fin, tuvo_conflicto }) => ({
+              fecha, persona_id, sector_id, estado, franja_inicio, franja_fin, tuvo_conflicto,
+            }));
+            const retry = await supaClient.from('registros_diarios').upsert(legacyRows, { onConflict: 'fecha,persona_id' });
+            if (retry.error) throw retry.error;
+            return;
+          }
+          throw error;
+        }
       } catch (err) {
         console.error('Error haciendo upsert en registros_diarios:', err);
         updateConnectionUI(navigator.onLine ? 'local' : 'offline');
         showToast('Offline · Datos locales', 'Guardado local OK, pero falló la sincronización con Supabase.', 'warning');
+      }
+    }
+
+    async function upsertDailyConfigToSupabase(dayCfg) {
+      if (!supaClient || !dayCfg) return;
+      try {
+        const { error } = await supaClient
+          .from('config_diaria')
+          .upsert(dayCfg, { onConflict: 'fecha' });
+        if (error && error.code !== '42P01' && error.code !== 'PGRST205') {
+          throw error;
+        }
+      } catch (err) {
+        console.warn('No se pudo sincronizar config_diaria en Supabase (guardado local OK):', err);
       }
     }
 
@@ -1324,6 +1639,42 @@
       ).length;
     }
 
+    function getDayConfig(dateISO) {
+      const cfg = (state.config_diaria && state.config_diaria[dateISO]) || {};
+      return {
+        fecha: dateISO,
+        alta_demanda: Boolean(cfg.alta_demanda),
+        max_global_override: cfg.max_global_override ? Math.max(1, Number(cfg.max_global_override)) : null,
+        duracion_override: cfg.duracion_override ? Math.max(5, Number(cfg.duracion_override)) : null,
+        franjas_bloqueadas: Array.isArray(cfg.franjas_bloqueadas) ? [...cfg.franjas_bloqueadas] : [],
+      };
+    }
+
+    function setDayConfigInMemory(cfg) {
+      if (!state.config_diaria) state.config_diaria = {};
+      state.config_diaria[cfg.fecha] = cfg;
+    }
+
+    function getEffectiveDayRules(dateISO) {
+      const cfg = getDayConfig(dateISO);
+      const baseDur = Math.max(5, Number(state.reglas.duracion_min) || 30);
+      const baseMax = Math.max(1, Number(state.reglas.max_global) || 1);
+      const duracion_min = cfg.alta_demanda && cfg.duracion_override ? cfg.duracion_override : baseDur;
+      const max_global = cfg.alta_demanda && cfg.max_global_override ? cfg.max_global_override : baseMax;
+      const allSlots = generateTimeSlots(state.reglas.inicio_descanso, state.reglas.fin_descanso, duracion_min);
+      const blockedSet = new Set(cfg.franjas_bloqueadas || []);
+      const openSlots = allSlots.filter((s) => !blockedSet.has(s.start));
+      return {
+        cfg,
+        duracion_min,
+        max_global,
+        allSlots,
+        openSlots,
+        blockedSet,
+        hasDayOverride: cfg.alta_demanda || blockedSet.size > 0,
+      };
+    }
+
     /**
      * Obtiene el registro de una persona para una fecha específica.
      * Si no existe aún en registros_diarios, lo genera en memoria desde dias_base.
@@ -1331,7 +1682,13 @@
     function getRecordFor(dateISO, dayIndex, persona) {
       const dayMap = state.registros_diarios[dateISO];
       if (dayMap && dayMap[persona.id]) {
-        return dayMap[persona.id];
+        const existing = dayMap[persona.id];
+        return {
+          ...existing,
+          estado_descanso: existing.estado_descanso || 'programado',
+          manual_override: Boolean(existing.manual_override),
+          nota: existing.nota || '',
+        };
       }
       const worksBase = Array.isArray(persona.dias_base) ? Boolean(persona.dias_base[dayIndex]) : false;
       return {
@@ -1342,6 +1699,9 @@
         franja_inicio: null,
         franja_fin: null,
         tuvo_conflicto: false,
+        estado_descanso: 'programado',
+        manual_override: false,
+        nota: '',
       };
     }
 
@@ -1352,30 +1712,92 @@
       state.registros_diarios[record.fecha][record.persona_id] = record;
     }
 
+    function isRecordLockedForAutoRotation(rec) {
+      return rec.estado === 'trabaja' && (
+        rec.estado_descanso === 'completado' ||
+        rec.estado_descanso === 'omitido' ||
+        Boolean(rec.manual_override)
+      );
+    }
+
+    function getConflictReason(dateISO, dayIndex, persona, rec) {
+      if (rec.estado !== 'trabaja' || rec.estado_descanso === 'omitido') return null;
+      if (!rec.franja_inicio) return 'Sin horario asignado';
+
+      const eff = getEffectiveDayRules(dateISO);
+      if (eff.blockedSet.has(rec.franja_inicio)) return `Franja ${rec.franja_inicio} bloqueada`;
+
+      const activePeople = state.personas.filter((p) => p.activo);
+      const sameSlot = activePeople.filter((other) => {
+        const r = getRecordFor(dateISO, dayIndex, other);
+        return r.estado === 'trabaja' && r.estado_descanso !== 'omitido' && r.franja_inicio === rec.franja_inicio;
+      });
+
+      const incompat = sameSlot.find((other) => other.id !== persona.id && areIncompatible(persona.id, other.id));
+      if (incompat) return `Coincide con ${incompat.nombre} (incompatible)`;
+
+      const sec = getSector(persona.sector_id);
+      const maxSector = Math.max(1, Number(sec.max_simultaneos) || 1);
+      const sameSectorCount = sameSlot.filter((other) => other.sector_id === persona.sector_id).length;
+      if (sameSectorCount > maxSector) return `Supera cupo de ${sec.nombre} (${sameSectorCount}/${maxSector})`;
+
+      if (sameSlot.length > eff.max_global) return `Supera cupo global (${sameSlot.length}/${eff.max_global})`;
+
+      return rec.tuvo_conflicto ? 'Conflicto de cupo' : null;
+    }
+
+    function reevaluateDayConflicts(dateISO, dayIndex) {
+      const activePeople = state.personas.filter((p) => p.activo);
+      const changed = [];
+      activePeople.forEach((p) => {
+        const rec = getRecordFor(dateISO, dayIndex, p);
+        if (rec.estado !== 'trabaja') return;
+        const reason = getConflictReason(dateISO, dayIndex, p, { ...rec, tuvo_conflicto: false });
+        const hasConflict = Boolean(reason);
+        if (Boolean(rec.tuvo_conflicto) !== hasConflict) {
+          const updated = { ...rec, tuvo_conflicto: hasConflict };
+          setRecordInMemory(updated);
+          changed.push(updated);
+        }
+      });
+      return changed;
+    }
+
     function weekHasAnyBreaks(mondayDate) {
       const weekDates = getWeekDates(mondayDate);
       for (const wd of weekDates) {
         const dayMap = state.registros_diarios[wd.iso];
         if (!dayMap) continue;
         for (const rec of Object.values(dayMap)) {
-          if (rec.franja_inicio) return true;
+          if (rec.franja_inicio || rec.estado_descanso === 'omitido') return true;
         }
       }
       return false;
     }
 
     // =========================================================================
-    // ALGORITMO DE ROTACIÓN SEMANAL Y DIARIA
+    // ALGORITMO DE ROTACIÓN SEMANAL Y DIARIA (RESPETA BLOQUEOS Y ALTA DEMANDA)
     // =========================================================================
-    function assignBreaksForDay(dateISO, dayIndex, slots, lastSlotMap, historyMap) {
+    function assignBreaksForDay(dateISO, dayIndex, _unusedSlots, lastSlotMap, historyMap, options = {}) {
+      const respectLocked = options.respectLocked !== false;
+      const eff = getEffectiveDayRules(dateISO);
+      const allSlots = eff.allSlots;
+      const openSlots = eff.openSlots;
+      const maxGlobal = eff.max_global;
+
       const activePeople = state.personas.filter((p) => p.activo);
-      const working = [];
+      const workingAuto = [];
+      const lockedWorking = [];
       const dayUpserts = [];
 
       activePeople.forEach((p) => {
         const rec = getRecordFor(dateISO, dayIndex, p);
         if (rec.estado === 'trabaja') {
-          working.push(p);
+          if (respectLocked && isRecordLockedForAutoRotation(rec)) {
+            lockedWorking.push({ persona: p, rec });
+          } else {
+            workingAuto.push(p);
+          }
         } else {
           // Asegurar que libre o falto no tenga franja asignada
           const cleanRec = {
@@ -1386,14 +1808,41 @@
             franja_inicio: null,
             franja_fin: null,
             tuvo_conflicto: false,
+            estado_descanso: 'programado',
+            manual_override: false,
+            nota: rec.nota || '',
           };
           setRecordInMemory(cleanRec);
           dayUpserts.push(cleanRec);
         }
       });
 
-      if (slots.length === 0) {
-        working.forEach((p) => {
+      const buckets = allSlots.map(() => []);
+      let assignedCount = 0;
+      let conflictCount = 0;
+
+      // Sembrar primero los descansos bloqueados (completados o manuales) que siguen ocupando franja
+      lockedWorking.forEach(({ persona, rec }) => {
+        if (rec.estado_descanso === 'omitido') {
+          const kept = { ...rec, franja_inicio: null, franja_fin: null, tuvo_conflicto: false };
+          setRecordInMemory(kept);
+          dayUpserts.push(kept);
+          return;
+        }
+        const slotObj = allSlots.find((s) => s.start === rec.franja_inicio);
+        if (slotObj) {
+          buckets[slotObj.index].push(persona);
+          lastSlotMap[persona.id] = slotObj.index;
+          if (!historyMap[persona.id]) historyMap[persona.id] = [];
+          historyMap[persona.id].push(slotObj.index);
+          assignedCount++;
+        }
+        setRecordInMemory(rec);
+        dayUpserts.push(rec);
+      });
+
+      if (openSlots.length === 0) {
+        workingAuto.forEach((p) => {
           const rec = {
             fecha: dateISO,
             persona_id: p.id,
@@ -1402,20 +1851,23 @@
             franja_inicio: null,
             franja_fin: null,
             tuvo_conflicto: true,
+            estado_descanso: 'programado',
+            manual_override: false,
+            nota: '',
           };
           setRecordInMemory(rec);
           dayUpserts.push(rec);
         });
-        return { assigned: 0, conflicts: working.length, upserts: dayUpserts };
+        return { assigned: assignedCount, conflicts: workingAuto.length, upserts: dayUpserts };
       }
 
       // Calcular presión por sector para asignar primero a los más restringidos
       const sectorDemand = {};
-      working.forEach((p) => {
+      workingAuto.forEach((p) => {
         sectorDemand[p.sector_id] = (sectorDemand[p.sector_id] || 0) + 1;
       });
 
-      const sorted = working.toSorted((a, b) => {
+      const sorted = workingAuto.toSorted((a, b) => {
         const incDiff = countIncompatibilities(b.id) - countIncompatibilities(a.id);
         if (incDiff !== 0) return incDiff;
         const secA = getSector(a.sector_id);
@@ -1426,11 +1878,6 @@
         return a.nombre.localeCompare(b.nombre);
       });
 
-      const buckets = slots.map(() => []);
-      const maxGlobal = Math.max(1, Number(state.reglas.max_global) || 1);
-      let assignedCount = 0;
-      let conflictCount = 0;
-
       sorted.forEach((p) => {
         const baseIdx = state.personas.findIndex((x) => x.id === p.id);
         const sec = getSector(p.sector_id);
@@ -1439,14 +1886,13 @@
         const history = historyMap[p.id] || [];
 
         const targetSlot = lastSlot !== undefined
-          ? (lastSlot + 1) % slots.length
-          : (baseIdx >= 0 ? baseIdx : 0) % slots.length;
+          ? (lastSlot + 1) % allSlots.length
+          : (baseIdx >= 0 ? baseIdx : 0) % allSlots.length;
 
-        // Evaluar cada franja penalizando repetir el día anterior y priorizando las menos usadas
-        const ranked = slots.map((slot) => {
+        const ranked = openSlots.map((slot) => {
           const sameAsYesterdayPenalty = (lastSlot !== undefined && lastSlot === slot.index) ? 100 : 0;
           const usageCount = history.filter((idx) => idx === slot.index).length;
-          const forwardDist = (slot.index - targetSlot + slots.length) % slots.length;
+          const forwardDist = (slot.index - targetSlot + allSlots.length) % allSlots.length;
           const loadPenalty = buckets[slot.index].length * 0.15;
           return {
             slot,
@@ -1454,7 +1900,7 @@
           };
         }).sort((a, b) => a.score - b.score);
 
-        // 1) Intentar encontrar una franja sin ningún conflicto
+        // 1) Intentar encontrar una franja abierta sin ningún conflicto
         let chosen = null;
         for (const cand of ranked) {
           const b = buckets[cand.slot.index];
@@ -1467,10 +1913,10 @@
         }
 
         let hadConflict = false;
-        // 2) Si no hay franja libre sin conflicto, asignar la menos cargada y marcar tuvo_conflicto = true
+        // 2) Si no hay franja abierta sin conflicto, asignar la menos cargada y marcar tuvo_conflicto = true
         if (!chosen) {
           hadConflict = true;
-          const leastLoaded = slots.toSorted((a, b) => {
+          const leastLoaded = openSlots.toSorted((a, b) => {
             const diffLoad = buckets[a.index].length - buckets[b.index].length;
             if (diffLoad !== 0) return diffLoad;
             const useA = history.filter((x) => x === a.index).length;
@@ -1496,15 +1942,25 @@
           franja_inicio: chosen.start,
           franja_fin: chosen.end,
           tuvo_conflicto: hadConflict,
+          estado_descanso: 'programado',
+          manual_override: false,
+          nota: '',
         };
         setRecordInMemory(rec);
         dayUpserts.push(rec);
       });
 
+      const updatedConflicts = reevaluateDayConflicts(dateISO, dayIndex);
+      updatedConflicts.forEach((u) => {
+        const idx = dayUpserts.findIndex((r) => r.persona_id === u.persona_id && r.fecha === u.fecha);
+        if (idx >= 0) dayUpserts[idx] = u;
+        else dayUpserts.push(u);
+      });
+
       return { assigned: assignedCount, conflicts: conflictCount, upserts: dayUpserts };
     }
 
-    async function rotateCurrentWeek(showFeedback = true, pushRemote = true) {
+    async function rotateCurrentWeek(showFeedback = true, pushRemote = true, options = {}) {
       const slots = generateTimeSlots(
         state.reglas.inicio_descanso,
         state.reglas.fin_descanso,
@@ -1525,7 +1981,7 @@
       let totalConflicts = 0;
 
       weekDates.forEach((wd) => {
-        const res = assignBreaksForDay(wd.iso, wd.index, slots, lastSlotMap, historyMap);
+        const res = assignBreaksForDay(wd.iso, wd.index, slots, lastSlotMap, historyMap, options);
         totalAssigned += res.assigned;
         totalConflicts += res.conflicts;
         allUpserts.push(...res.upserts);
@@ -1543,7 +1999,7 @@
         if (totalConflicts > 0) {
           showToast(
             'Rotación con alertas',
-            `${totalAssigned} asignados OK y ${totalConflicts} con conflicto por cupo/reglas.`,
+            `${totalAssigned} asignados OK y ${totalConflicts} con conflicto por cupo/ajustes.`,
             'warning'
           );
         } else {
@@ -1556,19 +2012,14 @@
       }
     }
 
-    async function recalculateSelectedDay() {
-      const slots = generateTimeSlots(
-        state.reglas.inicio_descanso,
-        state.reglas.fin_descanso,
-        state.reglas.duracion_min
-      );
-      if (slots.length === 0) {
-        showToast('Horario inválido', 'Revisa la ventana de descansos en Reglas.', 'error');
-        return;
-      }
-
+    async function recalculateSelectedDay(options = {}) {
       const weekDates = getWeekDates(ui.weekMonday);
       const targetWd = weekDates.find((w) => w.iso === ui.selectedDateISO) || weekDates[0];
+      const eff = getEffectiveDayRules(targetWd.iso);
+      if (eff.allSlots.length === 0) {
+        showToast('Horario inválido', 'Revisa la ventana de descansos en Ajustes.', 'error');
+        return;
+      }
 
       // Reconstruir historial de los días previos de la semana para mantener rotación justa
       const lastSlotMap = {};
@@ -1577,8 +2028,8 @@
         const prevISO = weekDates[i].iso;
         const dayMap = state.registros_diarios[prevISO] || {};
         Object.values(dayMap).forEach((rec) => {
-          if (rec.franja_inicio) {
-            const slotObj = slots.find((s) => s.start === rec.franja_inicio);
+          if (rec.franja_inicio && rec.estado_descanso !== 'omitido') {
+            const slotObj = eff.allSlots.find((s) => s.start === rec.franja_inicio);
             if (slotObj) {
               lastSlotMap[rec.persona_id] = slotObj.index;
               if (!historyMap[rec.persona_id]) historyMap[rec.persona_id] = [];
@@ -1588,7 +2039,7 @@
         });
       }
 
-      const res = assignBreaksForDay(targetWd.iso, targetWd.index, slots, lastSlotMap, historyMap);
+      const res = assignBreaksForDay(targetWd.iso, targetWd.index, eff.allSlots, lastSlotMap, historyMap, options);
       ui.dayDirty = false;
       saveLocalBackup();
       renderAll();
@@ -1598,7 +2049,7 @@
       }
 
       if (res.conflicts > 0) {
-        showToast(`${targetWd.full} recalculado`, `${res.assigned} OK y ${res.conflicts} con conflicto.`, 'warning');
+        showToast(`${targetWd.full} recalculado`, `${res.assigned} OK y ${res.conflicts} con alerta.`, 'warning');
       } else {
         showToast(`${targetWd.full} recalculado`, `${res.assigned} descansos asignados sin conflictos.`, 'success');
       }
@@ -1628,38 +2079,57 @@
     async function copyDayForWhatsApp() {
       const weekDates = getWeekDates(ui.weekMonday);
       const wd = weekDates.find((w) => w.iso === ui.selectedDateISO) || weekDates[0];
-      const slots = generateTimeSlots(
-        state.reglas.inicio_descanso,
-        state.reglas.fin_descanso,
-        state.reglas.duracion_min
-      );
+      const eff = getEffectiveDayRules(wd.iso);
+      const slots = eff.allSlots;
       const activePeople = state.personas.filter((p) => p.activo);
       const working = activePeople.filter((p) => getRecordFor(wd.iso, wd.index, p).estado === 'trabaja');
       const absent = activePeople.filter((p) => getRecordFor(wd.iso, wd.index, p).estado === 'falto');
+      const omitted = working.filter((p) => getRecordFor(wd.iso, wd.index, p).estado_descanso === 'omitido');
 
       const lines = [];
-      lines.push(`*Descansos Turno 06-14 — ${wd.full} ${wd.dayNum} ${wd.monthShort}*`);
+      lines.push(`*Descansos Plani 06-14 — ${wd.full} ${wd.dayNum} ${wd.monthShort}*`);
+      if (eff.cfg.alta_demanda) {
+        lines.push(`⚡ _Modo Alta Demanda (máx. ${eff.max_global} a la vez, ${eff.duracion_min}m)_`);
+      }
       lines.push('');
 
       slots.forEach((slot) => {
+        if (eff.blockedSet.has(slot.start)) {
+          lines.push(`🔒 *${slot.start} - ${slot.end}:* Bloqueada (pico de demanda)`);
+          return;
+        }
         const assigned = working.filter((p) => {
           const rec = getRecordFor(wd.iso, wd.index, p);
-          return rec.franja_inicio === slot.start;
+          return rec.estado_descanso !== 'omitido' && rec.franja_inicio === slot.start;
         });
         if (assigned.length > 0) {
           const names = assigned.map((p) => {
             const rec = getRecordFor(wd.iso, wd.index, p);
             const sec = getSector(p.sector_id);
-            return `${p.nombre} (${sec.nombre})${rec.tuvo_conflicto ? ' ⚠️' : ''}`;
+            const doneMark = rec.estado_descanso === 'completado' ? ' ✅' : '';
+            const conflictMark = rec.tuvo_conflicto ? ' ⚠️' : '';
+            const notePart = rec.nota ? ` [${rec.nota}]` : '';
+            return `${p.nombre} (${sec.nombre})${doneMark}${conflictMark}${notePart}`;
           }).join(', ');
           lines.push(`🕒 *${slot.start} - ${slot.end}:* ${names}`);
         }
       });
 
-      const unassigned = working.filter((p) => !getRecordFor(wd.iso, wd.index, p).franja_inicio);
+      if (omitted.length > 0) {
+        lines.push('');
+        lines.push(`⛔ *No salieron:* ${omitted.map((p) => {
+          const rec = getRecordFor(wd.iso, wd.index, p);
+          return rec.nota ? `${p.nombre} (${rec.nota})` : p.nombre;
+        }).join(', ')}`);
+      }
+
+      const unassigned = working.filter((p) => {
+        const rec = getRecordFor(wd.iso, wd.index, p);
+        return rec.estado_descanso !== 'omitido' && !rec.franja_inicio;
+      });
       if (unassigned.length > 0) {
         lines.push('');
-        lines.push(`⚠️ *Sin asignar:* ${unassigned.map((p) => p.nombre).join(', ')}`);
+        lines.push(`⚠️ *Sin horario asignado:* ${unassigned.map((p) => p.nombre).join(', ')}`);
       }
       if (absent.length > 0) {
         lines.push('');
@@ -1802,7 +2272,7 @@
       dia: 'Día',
       semana: 'Semana',
       equipo: 'Equipo',
-      reglas: 'Reglas',
+      reglas: 'Ajustes',
     };
 
     function renderNavigation() {
@@ -1839,13 +2309,40 @@
       }
 
       const activePeople = state.personas.filter((p) => p.activo);
+      const eff = getEffectiveDayRules(currentWd.iso);
 
-      // 1. Fila de 7 botones táctiles (L..D con número)
+      // Actualizar botón de Alta Demanda en Header
+      const headerDemandBtn = document.getElementById('btn-header-demand');
+      if (headerDemandBtn) {
+        headerDemandBtn.setAttribute('aria-pressed', String(eff.hasDayOverride));
+        headerDemandBtn.className = eff.hasDayOverride
+          ? 'min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs font-bold shadow-sm shadow-amber-500/25 transition-all shrink-0'
+          : 'min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold transition-all shrink-0';
+      }
+
+      // 1. Fila de 7 botones táctiles (L..D con número, sin dots rojos confusos)
       document.getElementById('day-selector-row').innerHTML = weekDates.map((wd) => {
         const isSelected = wd.iso === ui.selectedDateISO;
         const isToday = wd.iso === TODAY_ISO;
-        const hasAbsence = activePeople.some((p) => getRecordFor(wd.iso, wd.index, p).estado === 'falto');
-        const labelExtra = [isToday ? 'hoy' : '', hasAbsence ? 'con faltas' : ''].filter(Boolean).join(', ');
+        const wdEff = getEffectiveDayRules(wd.iso);
+        const wdAlertCount = activePeople.reduce((acc, p) => {
+          const r = getRecordFor(wd.iso, wd.index, p);
+          return acc + (getConflictReason(wd.iso, wd.index, p, r) ? 1 : 0);
+        }, 0);
+        const labelExtra = [
+          isToday ? 'hoy' : '',
+          wdEff.hasDayOverride ? 'alta demanda' : '',
+          wdAlertCount > 0 ? `${wdAlertCount} alerta${wdAlertCount > 1 ? 's' : ''}` : '',
+        ].filter(Boolean).join(', ');
+
+        let statusMark = '<span class="h-3" aria-hidden="true"></span>';
+        if (wdAlertCount > 0) {
+          statusMark = `<span aria-hidden="true" class="text-[10px] leading-none font-extrabold ${isSelected ? 'text-amber-200' : 'text-rose-600'}">⚠</span>`;
+        } else if (wdEff.hasDayOverride) {
+          statusMark = `<span aria-hidden="true" class="text-[10px] leading-none font-extrabold ${isSelected ? 'text-amber-200' : 'text-amber-600'}">⚡</span>`;
+        } else if (isToday) {
+          statusMark = `<span aria-hidden="true" class="text-[8px] leading-none font-extrabold uppercase tracking-tight ${isSelected ? 'text-indigo-100' : 'text-indigo-600'}">Hoy</span>`;
+        }
 
         return `
           <button
@@ -1854,7 +2351,7 @@
             data-iso="${wd.iso}"
             aria-pressed="${isSelected}"
             aria-label="${wd.full} ${wd.dayNum} ${wd.monthShort}${labelExtra ? ` (${labelExtra})` : ''}"
-            class="min-h-[54px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all ${
+            class="min-h-[56px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all ${
               isSelected
                 ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/25'
                 : isToday
@@ -1864,53 +2361,82 @@
           >
             <span class="text-[10px] font-bold opacity-85" aria-hidden="true">${wd.letter}</span>
             <span class="text-xs font-extrabold leading-none" aria-hidden="true">${wd.dayNum}</span>
-            <span aria-hidden="true" class="w-1.5 h-1.5 rounded-full mt-0.5 ${
-              hasAbsence
-                ? (isSelected ? 'bg-amber-300' : 'bg-rose-500')
-                : isToday
-                ? (isSelected ? 'bg-white' : 'bg-indigo-500')
-                : 'bg-transparent'
-            }"></span>
+            ${statusMark}
           </button>
         `;
       }).join('');
 
-      // 2. Resumen rápido
+      // 2. Resumen rápido (KPIs claros y accionables)
       const workingToday = [];
       const absentToday = [];
-      let issueCount = 0;
+      const omittedToday = [];
+      const conflictItems = [];
+      let completedCount = 0;
+      let assignedCount = 0;
 
       activePeople.forEach((p) => {
         const rec = getRecordFor(currentWd.iso, currentWd.index, p);
         if (rec.estado === 'trabaja') {
           workingToday.push({ persona: p, rec });
-          if (!rec.franja_inicio || rec.tuvo_conflicto) issueCount++;
+          if (rec.estado_descanso === 'omitido') {
+            omittedToday.push({ persona: p, rec });
+          } else {
+            if (rec.franja_inicio) assignedCount++;
+            if (rec.estado_descanso === 'completado') completedCount++;
+            const reason = getConflictReason(currentWd.iso, currentWd.index, p, rec);
+            if (reason) conflictItems.push({ persona: p, rec, reason });
+          }
         } else if (rec.estado === 'falto') {
           absentToday.push({ persona: p, rec });
         }
       });
 
+      const breaksMainVal = completedCount > 0
+        ? `${completedCount}/${workingToday.length}`
+        : `${assignedCount}/${workingToday.length}`;
+      const breaksSubLabel = omittedToday.length > 0
+        ? `${omittedToday.length} no ${omittedToday.length === 1 ? 'salió' : 'salieron'}`
+        : completedCount > 0
+        ? 'Salieron hoy'
+        : 'Con horario';
+
       document.getElementById('day-summary-chips').innerHTML = `
-        <div class="bg-white border border-slate-200/80 rounded-2xl p-3 text-center shadow-xs">
+        <button type="button" data-kpi="presentes" class="bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-200/80 rounded-2xl p-2.5 text-center shadow-xs transition-all">
           <p class="text-lg font-extrabold text-emerald-600 leading-none">${workingToday.length}</p>
-          <p class="text-[11px] font-semibold text-slate-600 mt-1">Presentes</p>
-        </div>
-        <div class="bg-white border border-slate-200/80 rounded-2xl p-3 text-center shadow-xs">
-          <p class="text-lg font-extrabold ${absentToday.length > 0 ? 'text-rose-600' : 'text-slate-800'} leading-none">${absentToday.length}</p>
-          <p class="text-[11px] font-semibold text-slate-600 mt-1">Faltas</p>
-        </div>
-        <div class="bg-white border border-slate-200/80 rounded-2xl p-3 text-center shadow-xs">
-          <p class="text-lg font-extrabold ${issueCount > 0 ? 'text-rose-600' : 'text-indigo-600'} leading-none">${issueCount > 0 ? `${issueCount} ⚠` : '0'}</p>
-          <p class="text-[11px] font-semibold text-slate-600 mt-1">Sin asignar</p>
-        </div>
+          <p class="text-[11px] font-bold text-slate-700 mt-1">Presentes</p>
+          <p class="text-[10px] font-semibold ${absentToday.length > 0 ? 'text-rose-600' : 'text-slate-500'} mt-0.5">${absentToday.length > 0 ? `${absentToday.length} falta${absentToday.length > 1 ? 's' : ''}` : 'Sin faltas'}</p>
+        </button>
+        <button type="button" data-kpi="descansos" class="bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-200/80 rounded-2xl p-2.5 text-center shadow-xs transition-all">
+          <p class="text-lg font-extrabold text-indigo-600 leading-none">${breaksMainVal}</p>
+          <p class="text-[11px] font-bold text-slate-700 mt-1">Descansos</p>
+          <p class="text-[10px] font-semibold ${omittedToday.length > 0 ? 'text-amber-700' : 'text-slate-500'} mt-0.5">${breaksSubLabel}</p>
+        </button>
+        <button type="button" data-kpi="alertas" class="bg-white hover:bg-slate-50 active:scale-[0.98] border ${conflictItems.length > 0 ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200/80'} rounded-2xl p-2.5 text-center shadow-xs transition-all">
+          <p class="text-lg font-extrabold ${conflictItems.length > 0 ? 'text-rose-600' : 'text-emerald-600'} leading-none">${conflictItems.length > 0 ? `${conflictItems.length} ⚠` : '0'}</p>
+          <p class="text-[11px] font-bold text-slate-700 mt-1">Alertas</p>
+          <p class="text-[10px] font-semibold ${conflictItems.length > 0 ? 'text-rose-600' : 'text-slate-500'} mt-0.5">${conflictItems.length > 0 ? 'Toca para ver' : 'Todo OK'}</p>
+        </button>
       `;
+
+      // 2b. Banner Modo Alta Demanda del día
+      const demandBanner = document.getElementById('day-demand-banner');
+      if (eff.hasDayOverride) {
+        const parts = [];
+        if (eff.cfg.alta_demanda) parts.push(`Máx. ${eff.max_global} a la vez`);
+        if (eff.cfg.alta_demanda && eff.cfg.duracion_override) parts.push(`${eff.duracion_min}m`);
+        if (eff.blockedSet.size > 0) parts.push(`${eff.blockedSet.size} franja${eff.blockedSet.size > 1 ? 's' : ''} bloqueada${eff.blockedSet.size > 1 ? 's' : ''}`);
+        document.getElementById('day-demand-summary').textContent = parts.join(' • ');
+        demandBanner.classList.remove('hidden');
+      } else {
+        demandBanner.classList.add('hidden');
+      }
 
       // 3. Banner recalcular día
       const alertBox = document.getElementById('day-recalc-alert');
       if (ui.dayDirty) {
         alertBox.classList.remove('hidden');
         document.getElementById('day-recalc-msg').textContent =
-          `Se modificó la asistencia del ${currentWd.full} ${currentWd.dayNum}. Toca para reajustar los descansos.`;
+          `Se modificó la asistencia del ${currentWd.full} ${currentWd.dayNum}. Toca para reajustar los descansos pendientes.`;
       } else {
         alertBox.classList.add('hidden');
       }
@@ -1927,11 +2453,10 @@
       document.getElementById('subview-asistencia').classList.toggle('hidden', ui.daySubTab !== 'asistencia');
 
       // 5. Sub-vista Descansos
-      const maxGlobal = Math.max(1, Number(state.reglas.max_global) || 1);
+      const maxGlobal = eff.max_global;
       document.getElementById('timeline-meta').textContent =
-        `${currentWd.full} ${currentWd.dayNum} • ${state.reglas.inicio_descanso}–${state.reglas.fin_descanso} (${state.reglas.duracion_min}m)`;
+        `${currentWd.full} ${currentWd.dayNum} • ${state.reglas.inicio_descanso}–${state.reglas.fin_descanso} (${eff.duracion_min}m · máx ${maxGlobal})`;
 
-      const conflictItems = workingToday.filter((item) => !item.rec.franja_inicio || item.rec.tuvo_conflicto);
       const conflictCard = document.getElementById('day-conflicts-card');
       if (conflictItems.length > 0) {
         conflictCard.classList.remove('hidden');
@@ -1941,15 +2466,23 @@
               <svg class="w-4 h-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
-              <span class="text-xs font-extrabold">Alertas / Conflictos (${conflictItems.length})</span>
+              <span class="text-xs font-extrabold">Alertas del día (${conflictItems.length})</span>
             </div>
             <button type="button" data-action="recalc-day" class="text-[11px] font-bold underline">Recalcular</button>
           </div>
-          <div class="flex flex-wrap gap-1.5">
-            ${conflictItems.map(({ persona, rec }) => {
-              const sec = getSector(persona.sector_id);
-              const detail = rec.franja_inicio ? `${rec.franja_inicio} (conflicto)` : 'sin asignar';
-              return `<span class="px-2.5 py-1 rounded-xl bg-white border border-rose-200 text-[11px] font-bold text-rose-800">${escapeHtml(persona.nombre)} <span class="font-medium text-rose-600">• ${escapeHtml(sec.nombre)} • ${detail}</span></span>`;
+          <div class="flex flex-col gap-1.5">
+            ${conflictItems.map(({ persona, rec, reason }) => {
+              const slotTxt = rec.franja_inicio ? `${rec.franja_inicio} · ` : '';
+              return `
+                <button type="button" data-action="open-break-action" data-emp-id="${escapeHtml(persona.id)}"
+                  class="w-full text-left px-3 py-2 rounded-xl bg-white hover:bg-rose-50/70 border border-rose-200 text-xs flex items-center justify-between gap-2 active:scale-[0.99]">
+                  <span class="min-w-0">
+                    <span class="font-extrabold text-rose-900">${escapeHtml(persona.nombre)}</span>
+                    <span class="block text-[11px] font-semibold text-rose-700">${slotTxt}${escapeHtml(reason)}</span>
+                  </span>
+                  <span class="text-[11px] font-bold text-indigo-700 shrink-0">Resolver ›</span>
+                </button>
+              `;
             }).join('')}
           </div>
         `;
@@ -1957,49 +2490,88 @@
         conflictCard.classList.add('hidden');
       }
 
-      const slots = generateTimeSlots(
-        state.reglas.inicio_descanso,
-        state.reglas.fin_descanso,
-        state.reglas.duracion_min
-      );
+      const slots = eff.allSlots;
       const timelineEl = document.getElementById('day-timeline-list');
       if (slots.length === 0) {
-        timelineEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-600 border border-slate-200">Configura una ventana válida en la pestaña Reglas.</div>`;
+        timelineEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-600 border border-slate-200">Configura una ventana válida en la pestaña Ajustes.</div>`;
       } else {
-        timelineEl.innerHTML = slots.map((slot) => {
-          const assigned = workingToday.filter((item) => item.rec.franja_inicio === slot.start);
+        let timelineHtml = slots.map((slot) => {
+          const isBlocked = eff.blockedSet.has(slot.start);
+          const assigned = workingToday.filter((item) => item.rec.estado_descanso !== 'omitido' && item.rec.franja_inicio === slot.start);
           const count = assigned.length;
-          const isOver = count > maxGlobal;
-          const hasSlotConflict = assigned.some((item) => item.rec.tuvo_conflicto);
+          const isOver = !isBlocked && count > maxGlobal;
+          const hasSlotConflict = assigned.some((item) => Boolean(getConflictReason(currentWd.iso, currentWd.index, item.persona, item.rec)));
           const barColor = isOver || hasSlotConflict ? '#f43f5e' : count >= maxGlobal ? '#4f46e5' : '#10b981';
 
+          const cardBorder = isBlocked
+            ? 'border-amber-300 border-dashed bg-amber-50/50'
+            : hasSlotConflict || isOver
+            ? 'border-rose-300 bg-rose-50/30'
+            : count > 0
+            ? 'border-slate-200/90 shadow-xs'
+            : 'border-slate-200/50 bg-slate-50/50';
+
           return `
-            <div class="bg-white rounded-2xl border ${hasSlotConflict || isOver ? 'border-rose-300 bg-rose-50/30' : count > 0 ? 'border-slate-200/90 shadow-xs' : 'border-slate-200/50 bg-slate-50/50'} p-3.5 space-y-2.5">
+            <div class="bg-white rounded-2xl border ${cardBorder} p-3.5 space-y-2.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${hasSlotConflict || isOver ? 'bg-rose-100 text-rose-700' : count > 0 ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200/70 text-slate-600'}">
-                  ${slot.start} – ${slot.end}
-                </span>
-                <div class="flex items-center gap-2">
-                  <progress class="slot-progress" value="${Math.min(count, maxGlobal)}" max="${maxGlobal}" style="--bar-color: ${barColor};" aria-label="Ocupación franja ${slot.start} a ${slot.end}: ${count} de ${maxGlobal}"></progress>
-                  <span class="text-[11px] font-bold ${isOver ? 'text-rose-600' : 'text-slate-600'}">${count}/${maxGlobal}</span>
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${isBlocked ? 'bg-amber-100 text-amber-900' : hasSlotConflict || isOver ? 'bg-rose-100 text-rose-700' : count > 0 ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200/70 text-slate-600'}">
+                    ${slot.start} – ${slot.end}
+                  </span>
+                  ${isBlocked ? '<span class="text-[11px] font-bold text-amber-800">Bloqueada (pico)</span>' : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${!isBlocked ? `
+                    <progress class="slot-progress" value="${Math.min(count, maxGlobal)}" max="${maxGlobal}" style="--bar-color: ${barColor};" aria-label="Ocupación franja ${slot.start} a ${slot.end}: ${count} de ${maxGlobal}"></progress>
+                    <span class="text-[11px] font-bold ${isOver ? 'text-rose-600' : 'text-slate-600'}">${count}/${maxGlobal}</span>
+                  ` : ''}
+                  <button
+                    type="button"
+                    data-action="toggle-slot-lock"
+                    data-slot-start="${slot.start}"
+                    aria-pressed="${isBlocked}"
+                    aria-label="${isBlocked ? `Reabrir franja ${slot.start} a ${slot.end}` : `Bloquear franja ${slot.start} a ${slot.end} por pico de demanda`}"
+                    class="w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-95 ${isBlocked ? 'bg-amber-200/80 text-amber-900 hover:bg-amber-200' : 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700'}"
+                    title="${isBlocked ? 'Reabrir franja' : 'Bloquear franja por pico'}"
+                  >
+                    <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                      ${isBlocked
+                        ? '<path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />'
+                        : '<path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />'
+                      }
+                    </svg>
+                  </button>
                 </div>
               </div>
 
               ${count === 0 ? `
-                <p class="text-[11px] text-slate-500 italic">Franja libre</p>
+                <p class="text-[11px] ${isBlocked ? 'text-amber-800' : 'text-slate-500'} italic">${isBlocked ? 'Sin salidas habilitadas en esta franja' : 'Franja libre'}</p>
               ` : `
                 <div class="flex flex-wrap gap-1.5">
                   ${assigned.map(({ persona, rec }) => {
                     const sec = getSector(persona.sector_id);
                     const hex = sanitizeHexColor(sec.color);
+                    const isDone = rec.estado_descanso === 'completado';
+                    const reason = getConflictReason(currentWd.iso, currentWd.index, persona, rec);
                     return `
-                      <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold ${rec.tuvo_conflicto ? 'ring-2 ring-rose-400' : ''}"
-                           style="background-color: ${hex}14; border-color: ${hex}40; color: #1e293b;">
-                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${hex};" aria-hidden="true"></span>
-                        <span>${escapeHtml(persona.nombre)}</span>
-                        <span class="text-[10px] font-bold" style="color: ${hex};">${escapeHtml(sec.nombre)}</span>
-                        ${rec.tuvo_conflicto ? '<span class="text-rose-600 text-[11px]" aria-label="Con conflicto">⚠</span>' : ''}
-                      </div>
+                      <button
+                        type="button"
+                        data-action="open-break-action"
+                        data-emp-id="${escapeHtml(persona.id)}"
+                        aria-label="Gestionar descanso de ${escapeHtml(persona.nombre)} (${slot.start} a ${slot.end})${isDone ? ', completado' : ''}${reason ? `, alerta: ${reason}` : ''}"
+                        class="min-h-[40px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all active:scale-95 ${reason ? 'ring-2 ring-rose-400' : ''} ${isDone ? 'opacity-80' : ''}"
+                        style="background-color: ${isDone ? '#ecfdf5' : `${hex}14`}; border-color: ${isDone ? '#10b981' : `${hex}40`}; color: #1e293b;"
+                      >
+                        ${isDone
+                          ? '<span class="text-emerald-600 font-extrabold" aria-hidden="true">✓</span>'
+                          : `<span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${hex};" aria-hidden="true"></span>`
+                        }
+                        <span class="${isDone ? 'line-through decoration-emerald-600/60' : ''}">${escapeHtml(persona.nombre)}</span>
+                        <span class="text-[10px] font-bold" style="color: ${isDone ? '#047857' : hex};">${escapeHtml(sec.nombre)}</span>
+                        ${rec.manual_override && !isDone ? '<span class="text-[10px] text-slate-600" aria-label="Ajustado manualmente" title="Ajustado manualmente">📌</span>' : ''}
+                        ${rec.nota ? `<span class="text-[10px] text-slate-600" title="${escapeHtml(rec.nota)}" aria-hidden="true">💬</span>` : ''}
+                        ${reason ? '<span class="text-rose-600 text-[11px]" aria-hidden="true">⚠</span>' : ''}
+                      </button>
                     `;
                   }).join('')}
                 </div>
@@ -2007,6 +2579,28 @@
             </div>
           `;
         }).join('');
+
+        if (omittedToday.length > 0) {
+          timelineHtml += `
+            <div class="bg-slate-100/90 border border-slate-200 rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-slate-700">⛔ No salieron hoy (${omittedToday.length})</span>
+                <span class="text-[11px] text-slate-500">Toca para reasignar</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${omittedToday.map(({ persona, rec }) => `
+                  <button type="button" data-action="open-break-action" data-emp-id="${escapeHtml(persona.id)}"
+                    class="min-h-[40px] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-700 active:scale-95">
+                    <span class="line-through">${escapeHtml(persona.nombre)}</span>
+                    ${rec.nota ? `<span class="text-[10px] font-semibold text-amber-700">· ${escapeHtml(rec.nota)}</span>` : ''}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        timelineEl.innerHTML = timelineHtml;
       }
 
       // 6. Sub-vista Asistencia
@@ -2035,8 +2629,12 @@
           if (isAbsent) {
             infoHtml = '<span class="text-[11px] font-bold text-rose-600">Faltó (sin descanso)</span>';
           } else if (isWork) {
-            if (rec.franja_inicio) {
-              infoHtml = `<span class="text-[11px] font-bold ${rec.tuvo_conflicto ? 'text-rose-600' : 'text-indigo-700'}">☕ ${rec.franja_inicio}–${rec.franja_fin}${rec.tuvo_conflicto ? ' ⚠' : ''}</span>`;
+            if (rec.estado_descanso === 'omitido') {
+              infoHtml = `<span class="text-[11px] font-bold text-amber-700">⛔ No salió${rec.nota ? ` · ${escapeHtml(rec.nota)}` : ''}</span>`;
+            } else if (rec.franja_inicio) {
+              const reason = getConflictReason(currentWd.iso, currentWd.index, p, rec);
+              const donePrefix = rec.estado_descanso === 'completado' ? '✅ ' : '☕ ';
+              infoHtml = `<span class="text-[11px] font-bold ${reason ? 'text-rose-600' : rec.estado_descanso === 'completado' ? 'text-emerald-700' : 'text-indigo-700'}">${donePrefix}${rec.franja_inicio}–${rec.franja_fin}${reason ? ' ⚠' : ''}</span>`;
             } else {
               infoHtml = '<span class="text-[11px] font-semibold text-amber-700">Pendiente de rotar</span>';
             }
@@ -2531,6 +3129,213 @@
       openSheet('sheet-incomp');
     }
 
+    // --- MODAL: GESTIONAR DESCANSO EN VIVO ---
+    function syncBreakActionStatusPills() {
+      const selected = document.querySelector('input[name="ba-status"]:checked')?.value || 'programado';
+      document.querySelectorAll('input[name="ba-status"]').forEach((radio) => {
+        const label = document.querySelector(`label[for="${radio.id}"]`);
+        if (!label) return;
+        if (radio.checked) {
+          if (radio.value === 'completado') {
+            label.className = 'ba-status-pill min-h-[44px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all bg-white text-emerald-700 shadow-xs border border-emerald-200';
+          } else if (radio.value === 'omitido') {
+            label.className = 'ba-status-pill min-h-[44px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all bg-white text-amber-800 shadow-xs border border-amber-300';
+          } else {
+            label.className = 'ba-status-pill min-h-[44px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all bg-white text-indigo-700 shadow-xs border border-indigo-200';
+          }
+        } else {
+          label.className = 'ba-status-pill min-h-[44px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all text-slate-600 border border-transparent';
+        }
+      });
+      const hideSlots = selected === 'omitido';
+      document.getElementById('ba-slot-section').classList.toggle('hidden', hideSlots);
+      document.getElementById('ba-swap-section').classList.toggle('hidden', hideSlots);
+    }
+
+    function syncBreakSlotPills() {
+      document.querySelectorAll('#ba-slot-picker input[name="ba-slot"]').forEach((radio) => {
+        const label = document.querySelector(`label[for="${radio.id}"]`);
+        if (!label) return;
+        label.className = radio.checked
+          ? 'min-h-[44px] px-3 py-2 rounded-2xl border flex items-center justify-between gap-1 text-xs font-extrabold cursor-pointer transition-all bg-indigo-50 border-indigo-600 text-indigo-900'
+          : 'min-h-[44px] px-3 py-2 rounded-2xl border flex items-center justify-between gap-1 text-xs font-bold cursor-pointer transition-all bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100';
+      });
+    }
+
+    function openBreakActionSheet(empId) {
+      const p = state.personas.find((x) => x.id === empId);
+      if (!p) return;
+      const weekDates = getWeekDates(ui.weekMonday);
+      const wd = weekDates.find((w) => w.iso === ui.selectedDateISO) || weekDates[0];
+      const rec = getRecordFor(wd.iso, wd.index, p);
+      const eff = getEffectiveDayRules(wd.iso);
+      const sec = getSector(p.sector_id);
+
+      document.getElementById('ba-emp-id').value = p.id;
+      document.getElementById('sheet-break-title').textContent = p.nombre;
+      document.getElementById('sheet-break-subtitle').textContent =
+        `${sec.nombre} • ${wd.full} ${wd.dayNum}${rec.franja_inicio ? ` • ${rec.franja_inicio}–${rec.franja_fin}` : ' • Sin horario'}`;
+
+      const statusVal = rec.estado_descanso || 'programado';
+      const stRadio = document.getElementById(`ba-st-${statusVal}`) || document.getElementById('ba-st-programado');
+      stRadio.checked = true;
+      document.getElementById('ba-note').value = rec.nota || '';
+
+      // Render franjas disponibles para mover
+      const activePeople = state.personas.filter((x) => x.activo);
+      const slotPicker = document.getElementById('ba-slot-picker');
+      if (eff.openSlots.length === 0) {
+        slotPicker.innerHTML = `<p class="col-span-2 text-xs text-rose-700 font-semibold">Todas las franjas de hoy están bloqueadas.</p>`;
+      } else {
+        slotPicker.innerHTML = eff.openSlots.map((slot, idx) => {
+          const othersCount = activePeople.filter((other) => {
+            if (other.id === p.id) return false;
+            const r = getRecordFor(wd.iso, wd.index, other);
+            return r.estado === 'trabaja' && r.estado_descanso !== 'omitido' && r.franja_inicio === slot.start;
+          }).length;
+          const isCur = rec.franja_inicio === slot.start;
+          const radioId = `ba-slot-${idx}`;
+          const isFull = othersCount >= eff.max_global;
+          return `
+            <div>
+              <input type="radio" id="${radioId}" name="ba-slot" value="${slot.start}|${slot.end}" class="visually-hidden" ${isCur ? 'checked' : ''} />
+              <label for="${radioId}" class="min-h-[44px] px-3 py-2 rounded-2xl border flex items-center justify-between gap-1 text-xs font-bold cursor-pointer transition-all">
+                <span class="tabular-nums">${slot.start}–${slot.end}</span>
+                <span class="text-[10px] font-bold ${isFull ? 'text-rose-600' : 'text-slate-500'}">${othersCount}/${eff.max_global}</span>
+              </label>
+            </div>
+          `;
+        }).join('');
+        syncBreakSlotPills();
+      }
+
+      // Render posibles compañeros para intercambio 1↔1
+      const swapSel = document.getElementById('ba-swap-select');
+      const swapCandidates = activePeople.filter((other) => {
+        if (other.id === p.id) return false;
+        const r = getRecordFor(wd.iso, wd.index, other);
+        return r.estado === 'trabaja' && r.estado_descanso !== 'omitido' && r.franja_inicio && r.franja_inicio !== rec.franja_inicio;
+      });
+      if (swapCandidates.length === 0 || !rec.franja_inicio) {
+        swapSel.innerHTML = `<option value="">Sin compañeros disponibles</option>`;
+        document.getElementById('btn-ba-swap').disabled = true;
+        document.getElementById('btn-ba-swap').classList.add('opacity-50');
+      } else {
+        swapSel.innerHTML = swapCandidates.map((other) => {
+          const r = getRecordFor(wd.iso, wd.index, other);
+          return `<option value="${escapeHtml(other.id)}">${escapeHtml(other.nombre)} (${r.franja_inicio}–${r.franja_fin})</option>`;
+        }).join('');
+        document.getElementById('btn-ba-swap').disabled = false;
+        document.getElementById('btn-ba-swap').classList.remove('opacity-50');
+      }
+
+      syncBreakActionStatusPills();
+      openSheet('sheet-break-action');
+    }
+
+    // --- MODAL: MODO ALTA DEMANDA POR DÍA ---
+    let demandBlockedDraft = [];
+
+    function syncDemandDurPills() {
+      document.querySelectorAll('input[name="demand-dur"]').forEach((radio) => {
+        const label = document.querySelector(`label[for="${radio.id}"]`);
+        if (!label) return;
+        label.className = radio.checked
+          ? 'ddur-pill min-h-[42px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all bg-amber-600 text-white shadow-xs'
+          : 'ddur-pill min-h-[42px] rounded-xl flex items-center justify-center text-xs font-extrabold cursor-pointer transition-all text-slate-700 hover:bg-white/70';
+      });
+    }
+
+    function syncDemandControlsVisibility() {
+      const on = document.getElementById('demand-enabled').checked;
+      document.getElementById('demand-controls-group').classList.toggle('opacity-50', !on);
+      renderDemandBlockedSlots();
+    }
+
+    function renderDemandBlockedSlots() {
+      const enabled = document.getElementById('demand-enabled').checked;
+      const durRadio = document.querySelector('input[name="demand-dur"]:checked')?.value || '';
+      const dur = enabled && durRadio ? Number(durRadio) : Number(state.reglas.duracion_min) || 30;
+      const slots = generateTimeSlots(state.reglas.inicio_descanso, state.reglas.fin_descanso, dur);
+      const container = document.getElementById('demand-blocked-slots');
+      if (slots.length === 0) {
+        container.innerHTML = `<p class="col-span-2 text-xs text-slate-600">Configura una ventana válida en Ajustes.</p>`;
+        return;
+      }
+      container.innerHTML = slots.map((slot) => {
+        const isBlk = demandBlockedDraft.includes(slot.start);
+        return `
+          <button type="button" data-action="toggle-demand-slot" data-slot-start="${slot.start}" aria-pressed="${isBlk}"
+            class="min-h-[44px] px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 text-xs font-extrabold transition-all active:scale-95 ${
+              isBlk
+                ? 'bg-amber-100 border-amber-500 text-amber-950'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+            }">
+            <span class="tabular-nums">${slot.start}–${slot.end}</span>
+            <span class="text-[10px] font-bold">${isBlk ? '🔒 Pico' : 'Abierta'}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openDayDemandSheet() {
+      const weekDates = getWeekDates(ui.weekMonday);
+      const wd = weekDates.find((w) => w.iso === ui.selectedDateISO) || weekDates[0];
+      const cfg = getDayConfig(wd.iso);
+
+      document.getElementById('sheet-demand-date-label').textContent = `${wd.full} ${wd.dayNum} ${wd.monthShort}`;
+      document.getElementById('demand-enabled').checked = cfg.alta_demanda;
+      document.getElementById('demand-max-global').value = String(cfg.max_global_override || 1);
+
+      const durVal = cfg.duracion_override ? String(cfg.duracion_override) : '';
+      const durRadio = document.querySelector(`input[name="demand-dur"][value="${durVal}"]`) || document.getElementById('ddur-base');
+      if (durRadio) durRadio.checked = true;
+      syncDemandDurPills();
+
+      demandBlockedDraft = [...cfg.franjas_bloqueadas];
+      syncDemandControlsVisibility();
+      openSheet('sheet-day-demand');
+    }
+
+    async function toggleSlotLockForSelectedDay(slotStart) {
+      const weekDates = getWeekDates(ui.weekMonday);
+      const wd = weekDates.find((w) => w.iso === ui.selectedDateISO) || weekDates[0];
+      const cfg = getDayConfig(wd.iso);
+      const exists = cfg.franjas_bloqueadas.includes(slotStart);
+      cfg.franjas_bloqueadas = exists
+        ? cfg.franjas_bloqueadas.filter((s) => s !== slotStart)
+        : [...cfg.franjas_bloqueadas, slotStart];
+      setDayConfigInMemory(cfg);
+      const changed = reevaluateDayConflicts(wd.iso, wd.index);
+      ui.dayDirty = true;
+      saveLocalBackup();
+      renderAll();
+      await upsertDailyConfigToSupabase(cfg);
+      if (changed.length > 0) await upsertDailyRecordsToSupabase(changed);
+      showToast(
+        exists ? `Franja ${slotStart} reabierta` : `Franja ${slotStart} bloqueada`,
+        exists ? 'Vuelve a estar habilitada para salidas.' : 'Pulsa "Recalcular" si había personas asignadas ahí.',
+        exists ? 'success' : 'warning'
+      );
+    }
+
+    function requestRotateWeekWithGuard() {
+      const weekDates = getWeekDates(ui.weekMonday);
+      const hasLocked = weekDates.some((wd) => {
+        const dayMap = state.registros_diarios[wd.iso] || {};
+        return Object.values(dayMap).some((rec) => isRecordLockedForAutoRotation(rec));
+      });
+      if (hasLocked) {
+        openConfirmSheet(
+          'Rotar semana visible',
+          'Se respetarán los descansos ya marcados como Salió, No salió o ajustados manualmente. ¿Continuar con el resto?',
+          () => rotateCurrentWeek(true, true, { respectLocked: true })
+        );
+      } else {
+        rotateCurrentWeek(true, true, { respectLocked: true });
+      }
+    }
+
     // =========================================================================
     // RENDER GENERAL Y CAMBIO DE SEMANA
     // =========================================================================
@@ -2578,9 +3383,40 @@
         });
       });
 
-      // Botón Rotar en Header
-      document.getElementById('btn-rotate-week').addEventListener('click', () => {
-        rotateCurrentWeek(true, true);
+      // Botón Alta Demanda en Header y Banner
+      document.getElementById('btn-header-demand').addEventListener('click', () => {
+        ui.activeTab = 'dia';
+        renderNavigation();
+        openDayDemandSheet();
+      });
+
+      document.getElementById('day-demand-banner').addEventListener('click', (e) => {
+        if (e.target.closest('button[data-action="open-day-demand"]')) {
+          openDayDemandSheet();
+        }
+      });
+
+      // Botón central (+) Acciones Rápidas
+      document.getElementById('btn-quick-actions').addEventListener('click', () => {
+        openSheet('sheet-quick-actions');
+      });
+
+      document.getElementById('sheet-quick-actions').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-qa]');
+        if (!btn) return;
+        const action = btn.dataset.qa;
+        closeSheet('sheet-quick-actions');
+        if (action === 'rotate-week') {
+          requestRotateWeekWithGuard();
+        } else if (action === 'day-demand') {
+          ui.activeTab = 'dia';
+          renderNavigation();
+          openDayDemandSheet();
+        } else if (action === 'add-emp') {
+          openEmployeeSheet(null);
+        } else if (action === 'copy-whatsapp') {
+          copyDayForWhatsApp();
+        }
       });
 
       // Botones globales de navegación de semana
@@ -2602,7 +3438,15 @@
         const r = dialog.getBoundingClientRect();
         return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
       };
-      ['sheet-employee', 'sheet-sector', 'sheet-incomp', 'sheet-confirm'].forEach((id) => {
+      [
+        'sheet-employee',
+        'sheet-sector',
+        'sheet-incomp',
+        'sheet-confirm',
+        'sheet-quick-actions',
+        'sheet-break-action',
+        'sheet-day-demand',
+      ].forEach((id) => {
         const dialog = document.getElementById(id);
         dialog.addEventListener('cancel', (event) => {
           if (!supportsTopLayerExit()) {
@@ -2635,6 +3479,29 @@
         renderDiaTab();
       });
 
+      document.getElementById('day-summary-chips').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-kpi]');
+        if (!btn) return;
+        const kpi = btn.dataset.kpi;
+        if (kpi === 'presentes') {
+          ui.daySubTab = 'asistencia';
+          renderDiaTab();
+        } else if (kpi === 'descansos') {
+          ui.daySubTab = 'descansos';
+          renderDiaTab();
+        } else if (kpi === 'alertas') {
+          ui.daySubTab = 'descansos';
+          renderDiaTab();
+          const card = document.getElementById('day-conflicts-card');
+          if (!card.classList.contains('hidden')) {
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+          } else {
+            showToast('Sin alertas hoy', 'Todos los descansos presentes están dentro de los cupos.', 'success');
+          }
+        }
+      });
+
       document.querySelectorAll('.day-subtab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           ui.daySubTab = btn.dataset.subtab;
@@ -2643,11 +3510,24 @@
       });
 
       document.getElementById('btn-copy-whatsapp').addEventListener('click', copyDayForWhatsApp);
-      document.getElementById('btn-recalc-today').addEventListener('click', recalculateSelectedDay);
+      document.getElementById('btn-recalc-today').addEventListener('click', () => recalculateSelectedDay({ respectLocked: true }));
       document.getElementById('day-conflicts-card').addEventListener('click', (e) => {
         if (e.target.closest('button[data-action="recalc-day"]')) {
-          recalculateSelectedDay();
+          recalculateSelectedDay({ respectLocked: true });
+          return;
         }
+        const empBtn = e.target.closest('button[data-action="open-break-action"]');
+        if (empBtn) openBreakActionSheet(empBtn.dataset.empId);
+      });
+
+      document.getElementById('day-timeline-list').addEventListener('click', (e) => {
+        const lockBtn = e.target.closest('button[data-action="toggle-slot-lock"]');
+        if (lockBtn) {
+          toggleSlotLockForSelectedDay(lockBtn.dataset.slotStart);
+          return;
+        }
+        const empBtn = e.target.closest('button[data-action="open-break-action"]');
+        if (empBtn) openBreakActionSheet(empBtn.dataset.empId);
       });
 
       document.getElementById('subview-asistencia').addEventListener('click', async (e) => {
@@ -3065,7 +3945,157 @@
         closeSheet('sheet-incomp');
         renderReglasTab();
         await syncReglasUpsert();
-        showToast('Regla agregada', 'Pulsa "Rotar" para aplicarla a los descansos.', 'success');
+        showToast('Regla agregada', 'Usa (+) → Rotar para aplicarla a los descansos.', 'success');
+      });
+
+      // --- FORMULARIO GESTIONAR DESCANSO EN VIVO ---
+      document.getElementById('ba-status-picker').addEventListener('change', syncBreakActionStatusPills);
+      document.getElementById('ba-slot-picker').addEventListener('change', syncBreakSlotPills);
+
+      document.getElementById('ba-note-chips').addEventListener('click', (e) => {
+        const chip = e.target.closest('button[data-note-chip]');
+        if (!chip) return;
+        document.getElementById('ba-note').value = chip.dataset.noteChip;
+      });
+
+      document.getElementById('btn-ba-swap').addEventListener('click', async () => {
+        const empId = document.getElementById('ba-emp-id').value;
+        const otherId = document.getElementById('ba-swap-select').value;
+        if (!empId || !otherId || empId === otherId) return;
+
+        const pA = state.personas.find((x) => x.id === empId);
+        const pB = state.personas.find((x) => x.id === otherId);
+        if (!pA || !pB) return;
+
+        const weekDates = getWeekDates(ui.weekMonday);
+        const wd = weekDates.find((w) => w.iso === ui.selectedDateISO) || weekDates[0];
+        const recA = getRecordFor(wd.iso, wd.index, pA);
+        const recB = getRecordFor(wd.iso, wd.index, pB);
+
+        const nextA = {
+          ...recA,
+          franja_inicio: recB.franja_inicio,
+          franja_fin: recB.franja_fin,
+          estado_descanso: 'programado',
+          manual_override: true,
+          nota: document.getElementById('ba-note').value.trim() || `Cambio con ${pB.nombre}`,
+        };
+        const nextB = {
+          ...recB,
+          franja_inicio: recA.franja_inicio,
+          franja_fin: recA.franja_fin,
+          estado_descanso: 'programado',
+          manual_override: true,
+          nota: `Cambio con ${pA.nombre}`,
+        };
+
+        setRecordInMemory(nextA);
+        setRecordInMemory(nextB);
+        const extraChanged = reevaluateDayConflicts(wd.iso, wd.index);
+        saveLocalBackup();
+        closeSheet('sheet-break-action');
+        renderAll();
+
+        const upserts = [getRecordFor(wd.iso, wd.index, pA), getRecordFor(wd.iso, wd.index, pB), ...extraChanged];
+        await upsertDailyRecordsToSupabase(upserts);
+        showToast('Horarios intercambiados', `${pA.nombre} ↔ ${pB.nombre} actualizados.`, 'success');
+      });
+
+      document.getElementById('form-break-action').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const empId = document.getElementById('ba-emp-id').value;
+        const p = state.personas.find((x) => x.id === empId);
+        if (!p) return;
+
+        const weekDates = getWeekDates(ui.weekMonday);
+        const wd = weekDates.find((w) => w.iso === ui.selectedDateISO) || weekDates[0];
+        const prevRec = getRecordFor(wd.iso, wd.index, p);
+        const newBreakStatus = document.querySelector('input[name="ba-status"]:checked')?.value || 'programado';
+        const note = document.getElementById('ba-note').value.trim();
+
+        let franjaInicio = prevRec.franja_inicio;
+        let franjaFin = prevRec.franja_fin;
+        let manual = prevRec.manual_override;
+
+        if (newBreakStatus === 'omitido') {
+          franjaInicio = null;
+          franjaFin = null;
+          manual = true;
+        } else {
+          const chosenSlotVal = document.querySelector('input[name="ba-slot"]:checked')?.value;
+          if (chosenSlotVal) {
+            const [sStart, sEnd] = chosenSlotVal.split('|');
+            if (sStart !== prevRec.franja_inicio) manual = true;
+            franjaInicio = sStart;
+            franjaFin = sEnd;
+          }
+          if (newBreakStatus === 'completado') manual = true;
+        }
+
+        const updatedRec = {
+          ...prevRec,
+          franja_inicio: franjaInicio,
+          franja_fin: franjaFin,
+          estado_descanso: newBreakStatus,
+          manual_override: manual,
+          nota: note,
+          tuvo_conflicto: false,
+        };
+        setRecordInMemory(updatedRec);
+        const extraChanged = reevaluateDayConflicts(wd.iso, wd.index);
+        saveLocalBackup();
+        closeSheet('sheet-break-action');
+        renderAll();
+
+        const finalRec = getRecordFor(wd.iso, wd.index, p);
+        await upsertDailyRecordsToSupabase([finalRec, ...extraChanged]);
+
+        const statusMsgs = {
+          completado: `${p.nombre} marcado como Salió (✓).`,
+          omitido: `${p.nombre} marcado como No salió hoy.`,
+          programado: `Descanso de ${p.nombre} actualizado.`,
+        };
+        showToast('Descanso actualizado', statusMsgs[newBreakStatus] || 'Guardado.', newBreakStatus === 'omitido' ? 'warning' : 'success');
+      });
+
+      // --- FORMULARIO MODO ALTA DEMANDA POR DÍA ---
+      document.getElementById('demand-enabled').addEventListener('change', syncDemandControlsVisibility);
+      document.getElementById('demand-dur-picker').addEventListener('change', () => {
+        syncDemandDurPills();
+        renderDemandBlockedSlots();
+      });
+      document.getElementById('demand-blocked-slots').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="toggle-demand-slot"]');
+        if (!btn) return;
+        const start = btn.dataset.slotStart;
+        demandBlockedDraft = demandBlockedDraft.includes(start)
+          ? demandBlockedDraft.filter((s) => s !== start)
+          : [...demandBlockedDraft, start];
+        renderDemandBlockedSlots();
+      });
+
+      document.getElementById('form-day-demand').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const weekDates = getWeekDates(ui.weekMonday);
+        const wd = weekDates.find((w) => w.iso === ui.selectedDateISO) || weekDates[0];
+        const enabled = document.getElementById('demand-enabled').checked;
+        const maxOverride = enabled
+          ? Math.max(1, Math.min(20, Number(document.getElementById('demand-max-global').value) || 1))
+          : null;
+        const durRadioVal = document.querySelector('input[name="demand-dur"]:checked')?.value || '';
+        const durOverride = enabled && durRadioVal ? Number(durRadioVal) : null;
+
+        const newCfg = {
+          fecha: wd.iso,
+          alta_demanda: enabled,
+          max_global_override: maxOverride,
+          duracion_override: durOverride,
+          franjas_bloqueadas: [...demandBlockedDraft],
+        };
+        setDayConfigInMemory(newCfg);
+        closeSheet('sheet-day-demand');
+        await upsertDailyConfigToSupabase(newCfg);
+        await recalculateSelectedDay({ respectLocked: true });
       });
 
       // --- CONFIRMACIÓN ---
@@ -3085,6 +4115,10 @@
     // ARRANQUE DE LA APLICACIÓN
     // =========================================================================
     async function bootstrap() {
+      if (!('switch' in HTMLInputElement.prototype)) {
+        document.documentElement.classList.add('js-no-native-switch');
+        document.getElementById('demand-enabled')?.setAttribute('role', 'switch');
+      }
       bindEvents();
       loadLocalBackup();
 
