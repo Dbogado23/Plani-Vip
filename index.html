@@ -2,23 +2,24 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#4f46e5" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="TurnoFlow" />
-  <title>TurnoFlow — Gestión de Turnos 06:00–14:00</title>
+  <title>Día | TurnoFlow — Gestión de Turnos 06:00–14:00</title>
 
   <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
   <!-- Supabase JS v2 UMD CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
   <!-- Fuente Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
 
   <script>
     tailwind.config = {
@@ -33,6 +34,10 @@
   </script>
 
   <style>
+    html {
+      scroll-padding-top: calc(4.75rem + env(safe-area-inset-top, 0px));
+      scroll-padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -40,38 +45,131 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    @keyframes slideUpSheet {
-      from {
-        transform: translateY(100%);
-        opacity: 0.7;
-      }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
-    }
-    .sheet-animate {
-      animation: slideUpSheet 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
     * {
       -webkit-tap-highlight-color: transparent;
     }
+    .pt-safe {
+      padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+    }
     .pb-safe {
-      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    }
+    :where(a:any-link, button, input, select, textarea):focus-visible {
+      outline: 2px solid #4f46e5;
+      outline-offset: 2px;
+    }
+    @media (pointer: coarse) {
+      :where(button, select, input:not([type="checkbox"], [type="radio"])) {
+        min-block-size: 44px;
+        min-inline-size: 44px;
+      }
+    }
+    .color-swatch {
+      forced-color-adjust: none;
+    }
+
+    /* Native modal bottom-sheet dialogs */
+    dialog.bottom-sheet {
+      position: fixed;
+      inset: auto 0 0 0;
+      margin: 0 auto;
+      padding: 0;
+      border: 0;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90dvh;
+      background: transparent;
+      overflow: visible;
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 0.22s;
+      transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      transition-behavior: allow-discrete;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      dialog.bottom-sheet {
+        transform: translateY(100%);
+      }
+    }
+    dialog.bottom-sheet[open] {
+      display: flex;
+      flex-direction: column;
+    }
+    dialog.bottom-sheet[open]:where(:not([data-closing])) {
+      opacity: 1;
+      @starting-style {
+        opacity: 0;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        transform: translateY(0);
+        @starting-style {
+          transform: translateY(100%);
+        }
+      }
+    }
+    dialog.bottom-sheet:modal {
+      overscroll-behavior: contain;
+    }
+    dialog.bottom-sheet::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background-color: rgb(15 23 42 / 0);
+      backdrop-filter: blur(0px);
+      transition-property: background-color, backdrop-filter, display, overlay;
+      transition-duration: 0.22s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+    dialog.bottom-sheet[open]:where(:not([data-closing]))::backdrop {
+      background-color: rgb(15 23 42 / 0.5);
+      backdrop-filter: blur(2px);
+      @starting-style {
+        background-color: rgb(15 23 42 / 0);
+        backdrop-filter: blur(0px);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      dialog.bottom-sheet,
+      dialog.bottom-sheet::backdrop {
+        transition-duration: 0.1s;
+      }
+    }
+
+    /* Native occupancy progress bar */
+    progress.slot-progress {
+      appearance: none;
+      width: 4rem;
+      height: 0.5rem;
+      border-radius: 9999px;
+      overflow: hidden;
+      background-color: #f1f5f9;
+      border: 0;
+    }
+    progress.slot-progress::-webkit-progress-bar {
+      background-color: #f1f5f9;
+      border-radius: 9999px;
+    }
+    progress.slot-progress::-webkit-progress-value {
+      background-color: var(--bar-color, #10b981);
+      border-radius: 9999px;
+    }
+    progress.slot-progress::-moz-progress-bar {
+      background-color: var(--bar-color, #10b981);
+      border-radius: 9999px;
     }
   </style>
 </head>
-<body class="bg-slate-200/80 text-slate-800 font-sans antialiased min-h-screen flex justify-center">
+<body class="bg-slate-200/80 text-slate-800 font-sans antialiased min-h-[100dvh] flex justify-center">
 
   <!-- ==================== CONTENEDOR PRINCIPAL MOBILE-FIRST (MAX 480PX) ==================== -->
-  <div id="app-shell" class="w-full max-w-[480px] min-h-screen bg-slate-50 shadow-2xl shadow-slate-900/10 flex flex-col relative overflow-x-hidden">
+  <div id="app-shell" class="w-full max-w-[480px] min-h-[100dvh] bg-slate-50 shadow-2xl shadow-slate-900/10 flex flex-col relative">
 
     <!-- ==================== HEADER SUPERIOR FIJO ==================== -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3">
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 pt-safe pb-3">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-600/20 shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-600/20 shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
           </div>
@@ -81,8 +179,8 @@
               <span class="px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-extrabold leading-none">06–14</span>
             </div>
             <div id="sync-indicator" class="flex items-center gap-1.5 mt-1">
-              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-              <span class="text-[11px] font-semibold text-slate-500 truncate">Modo Local</span>
+              <span class="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true"></span>
+              <span class="text-[11px] font-semibold text-slate-600 truncate">Modo Local</span>
             </div>
           </div>
         </div>
@@ -93,7 +191,7 @@
           class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold shadow-sm shadow-indigo-600/25 transition-all shrink-0"
           title="Rotar descansos de la semana visible"
         >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
           <span>Rotar</span>
@@ -102,7 +200,8 @@
     </header>
 
     <!-- ==================== TOASTS NOTIFICACIONES ==================== -->
-    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[448px] flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toast-container" role="region" aria-label="Notificaciones" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-[448px] flex flex-col gap-2 pointer-events-none"></div>
+    <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
     <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
     <main class="flex-1 px-4 pt-3.5 pb-28 space-y-4">
@@ -114,10 +213,10 @@
           <button
             type="button"
             data-action="prev-week"
+            aria-label="Semana anterior"
             class="w-11 h-11 rounded-xl hover:bg-slate-100 active:scale-95 text-slate-600 flex items-center justify-center shrink-0"
-            title="Semana anterior"
           >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
           </button>
@@ -127,7 +226,7 @@
             <button
               type="button"
               data-action="go-today"
-              class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold hover:bg-indigo-100 active:scale-95 shrink-0"
+              class="min-h-[36px] px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold hover:bg-indigo-100 active:scale-95 shrink-0"
             >
               Hoy
             </button>
@@ -136,10 +235,10 @@
           <button
             type="button"
             data-action="next-week"
+            aria-label="Semana siguiente"
             class="w-11 h-11 rounded-xl hover:bg-slate-100 active:scale-95 text-slate-600 flex items-center justify-center shrink-0"
-            title="Semana siguiente"
           >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </button>
@@ -154,8 +253,8 @@
         <!-- Banner Contextual para Recalcular Día -->
         <div id="day-recalc-alert" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-start gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             </div>
@@ -171,7 +270,7 @@
             type="button"
             class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.98] text-white text-xs font-bold shadow-xs transition-all"
           >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
             Recalcular descansos de hoy
@@ -180,10 +279,10 @@
 
         <!-- Toggle Descansos / Asistencia -->
         <div class="bg-slate-200/70 p-1 rounded-2xl grid grid-cols-2 gap-1">
-          <button type="button" data-subtab="descansos" class="day-subtab-btn min-h-[44px] rounded-xl text-xs font-bold transition-all">
+          <button type="button" data-subtab="descansos" aria-pressed="true" class="day-subtab-btn min-h-[44px] rounded-xl text-xs font-bold transition-all">
             Descansos
           </button>
-          <button type="button" data-subtab="asistencia" class="day-subtab-btn min-h-[44px] rounded-xl text-xs font-bold transition-all">
+          <button type="button" data-subtab="asistencia" aria-pressed="false" class="day-subtab-btn min-h-[44px] rounded-xl text-xs font-bold transition-all">
             Asistencia
           </button>
         </div>
@@ -191,13 +290,13 @@
         <!-- Sub-vista Descansos -->
         <div id="subview-descansos" class="space-y-3">
           <div class="flex items-center justify-between gap-2 px-0.5">
-            <p id="timeline-meta" class="text-[11px] font-semibold text-slate-500 truncate"></p>
+            <p id="timeline-meta" class="text-[11px] font-semibold text-slate-600 truncate"></p>
             <button
               id="btn-copy-whatsapp"
               type="button"
-              class="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-[11px] font-bold shadow-xs transition-all shrink-0"
+              class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-xs transition-all shrink-0"
             >
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <svg class="w-3.5 h-3.5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
               </svg>
               <span>WhatsApp</span>
@@ -219,9 +318,10 @@
           <button
             type="button"
             data-action="prev-week"
+            aria-label="Semana anterior"
             class="w-11 h-11 rounded-xl hover:bg-slate-100 active:scale-95 text-slate-600 flex items-center justify-center shrink-0"
           >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
           </button>
@@ -230,7 +330,7 @@
             <button
               type="button"
               data-action="go-today"
-              class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold hover:bg-indigo-100 active:scale-95 shrink-0"
+              class="min-h-[36px] px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-[11px] font-bold hover:bg-indigo-100 active:scale-95 shrink-0"
             >
               Hoy
             </button>
@@ -238,37 +338,39 @@
           <button
             type="button"
             data-action="next-week"
+            aria-label="Semana siguiente"
             class="w-11 h-11 rounded-xl hover:bg-slate-100 active:scale-95 text-slate-600 flex items-center justify-center shrink-0"
           >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
             </svg>
           </button>
         </div>
 
         <!-- Buscador -->
-        <div class="relative">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <search class="block relative">
+          <label for="week-search-input" class="sr-only">Buscar compañero</label>
+          <svg class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input
-            type="text"
+            type="search"
             id="week-search-input"
             placeholder="Buscar compañero..."
-            class="w-full min-h-[44px] bg-white border border-slate-200 rounded-2xl pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-xs"
+            class="w-full min-h-[44px] bg-white border border-slate-200 rounded-2xl pl-10 pr-4 text-sm text-slate-800 placeholder:text-slate-500 shadow-xs"
           />
-        </div>
+        </search>
 
         <!-- Chips de Filtro -->
         <div id="week-filter-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
 
         <!-- Leyenda -->
-        <div class="flex items-center justify-between px-1 text-[11px] text-slate-500">
+        <div class="flex items-center justify-between px-1 text-[11px] text-slate-600">
           <span>Toca un día para ciclar:</span>
           <div class="flex items-center gap-2.5 font-semibold">
-            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Trabaja</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Faltó</span>
-            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-300"></span>Libre</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>Trabaja</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500" aria-hidden="true"></span>Faltó</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-slate-400" aria-hidden="true"></span>Libre</span>
           </div>
         </div>
 
@@ -283,7 +385,7 @@
           type="button"
           class="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-bold shadow-sm shadow-indigo-600/20 transition-all"
         >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
           <span>Agregar Persona</span>
@@ -301,7 +403,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-extrabold text-slate-900">Ventana de Descansos</h2>
-              <p class="text-[11px] text-slate-500">Horario, duración y límite global simultáneo</p>
+              <p class="text-[11px] text-slate-600">Horario, duración y límite global simultáneo</p>
             </div>
             <span id="rules-slots-badge" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-indigo-50 text-indigo-700 shrink-0">7 franjas</span>
           </div>
@@ -309,19 +411,19 @@
           <form id="form-rules-main" class="space-y-3.5">
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label for="rule-start" class="block text-[11px] font-bold text-slate-600 mb-1">Inicio</label>
-                <input type="time" id="rule-start" required class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <label for="rule-start" class="block text-[11px] font-bold text-slate-700 mb-1">Inicio</label>
+                <input type="time" id="rule-start" required class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold text-slate-800" />
               </div>
               <div>
-                <label for="rule-end" class="block text-[11px] font-bold text-slate-600 mb-1">Fin</label>
-                <input type="time" id="rule-end" required class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <label for="rule-end" class="block text-[11px] font-bold text-slate-700 mb-1">Fin</label>
+                <input type="time" id="rule-end" required class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold text-slate-800" />
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label for="rule-duration" class="block text-[11px] font-bold text-slate-600 mb-1">Duración</label>
-                <select id="rule-duration" class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <label for="rule-duration" class="block text-[11px] font-bold text-slate-700 mb-1">Duración</label>
+                <select id="rule-duration" class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold text-slate-800">
                   <option value="15">15 min</option>
                   <option value="20">20 min</option>
                   <option value="30">30 min</option>
@@ -330,8 +432,8 @@
                 </select>
               </div>
               <div>
-                <label for="rule-max-global" class="block text-[11px] font-bold text-slate-600 mb-1">Máx. global a la vez</label>
-                <input type="number" id="rule-max-global" min="1" max="50" required class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <label for="rule-max-global" class="block text-[11px] font-bold text-slate-700 mb-1">Máx. global a la vez</label>
+                <input type="number" id="rule-max-global" min="1" max="50" required class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-sm font-semibold text-slate-800" />
               </div>
             </div>
 
@@ -349,12 +451,12 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-extrabold text-slate-900">Sectores y Cupos</h2>
-              <p class="text-[11px] text-slate-500">Máximo en descanso simultáneo por sector</p>
+              <p class="text-[11px] text-slate-600">Máximo en descanso simultáneo por sector</p>
             </div>
             <button
               id="btn-open-add-sector"
               type="button"
-              class="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold transition-all shrink-0"
+              class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold transition-all shrink-0"
             >
               + Sector
             </button>
@@ -367,12 +469,12 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-extrabold text-slate-900">No Pueden Coincidir</h2>
-              <p class="text-[11px] text-slate-500">Pares que nunca comparten franja de descanso</p>
+              <p class="text-[11px] text-slate-600">Pares que nunca comparten franja de descanso</p>
             </div>
             <button
               id="btn-open-add-incomp"
               type="button"
-              class="min-h-[38px] px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 text-xs font-bold transition-all shrink-0"
+              class="min-h-[44px] px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 text-xs font-bold transition-all shrink-0"
             >
               + Regla
             </button>
@@ -385,7 +487,7 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-extrabold text-slate-900">Conexión Supabase</h2>
-              <p class="text-[11px] text-slate-500">Guarda el histórico diario en PostgreSQL</p>
+              <p class="text-[11px] text-slate-600">Guarda el histórico diario en PostgreSQL</p>
             </div>
             <span id="supa-status-pill" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-700 shrink-0">
               Modo Local
@@ -394,21 +496,21 @@
 
           <form id="form-supabase" class="space-y-3">
             <div>
-              <label for="supa-url" class="block text-[11px] font-bold text-slate-600 mb-1">Project URL</label>
+              <label for="supa-url" class="block text-[11px] font-bold text-slate-700 mb-1">Project URL</label>
               <input
                 type="url"
                 id="supa-url"
                 placeholder="https://tu-proyecto.supabase.co"
-                class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-xs font-medium text-slate-800"
               />
             </div>
             <div>
-              <label for="supa-key" class="block text-[11px] font-bold text-slate-600 mb-1">Anon Public Key</label>
+              <label for="supa-key" class="block text-[11px] font-bold text-slate-700 mb-1">Anon Public Key</label>
               <input
                 type="password"
                 id="supa-key"
                 placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..."
-                class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 text-xs font-medium text-slate-800"
               />
             </div>
             <div class="flex gap-2">
@@ -434,7 +536,7 @@
           <div class="flex items-center justify-between gap-3">
             <div>
               <h2 class="text-sm font-bold text-slate-900">Planilla 06:00–14:00</h2>
-              <p class="text-[11px] text-slate-500">Restaura los 10 integrantes y 4 sectores base</p>
+              <p class="text-[11px] text-slate-600">Restaura los 10 integrantes y 4 sectores base</p>
             </div>
             <button
               id="btn-restore-base"
@@ -450,31 +552,31 @@
     </main>
 
     <!-- ==================== NAVEGACIÓN INFERIOR FIJA ==================== -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 pt-1.5 pb-safe">
+    <nav aria-label="Navegación principal" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 pt-1.5 pb-safe">
       <div class="grid grid-cols-4 gap-1">
-        <button type="button" data-nav="dia" class="nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button type="button" data-nav="dia" aria-current="page" class="nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all">
+          <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span class="text-[11px] font-bold">Día</span>
         </button>
 
         <button type="button" data-nav="semana" class="nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
           <span class="text-[11px] font-bold">Semana</span>
         </button>
 
         <button type="button" data-nav="equipo" class="nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
           <span class="text-[11px] font-bold">Equipo</span>
         </button>
 
         <button type="button" data-nav="reglas" class="nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
           </svg>
           <span class="text-[11px] font-bold">Reglas</span>
@@ -484,97 +586,98 @@
   </div>
 
   <!-- ==================== BOTTOM SHEET: PERSONA ==================== -->
-  <div id="sheet-employee" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end justify-center">
-    <div class="sheet-animate w-full max-w-[480px] bg-white rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto pb-safe">
-      <div class="flex justify-center pt-3 pb-1"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
+  <dialog id="sheet-employee" class="bottom-sheet" closedby="any" aria-labelledby="sheet-emp-title">
+    <div class="w-full bg-white rounded-t-3xl shadow-2xl max-h-[90dvh] overflow-y-auto pb-safe">
+      <div class="flex justify-center pt-3 pb-1" aria-hidden="true"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
       <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
-        <h3 id="sheet-emp-title" class="text-base font-extrabold text-slate-900">Agregar Persona</h3>
-        <button type="button" data-close-sheet="sheet-employee" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        <h1 id="sheet-emp-title" class="text-base font-extrabold text-slate-900">Agregar Persona</h1>
+        <button type="button" data-close-sheet="sheet-employee" aria-label="Cerrar" class="w-11 h-11 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       </div>
       <form id="form-employee" class="p-5 space-y-4">
         <input type="hidden" id="emp-id" />
         <div>
           <label for="emp-name" class="block text-xs font-bold text-slate-700 mb-1.5">Nombre completo</label>
-          <input type="text" id="emp-name" required placeholder="Ej. Sofía Martínez" class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-4 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input type="text" id="emp-name" autocomplete="name" autofocus required placeholder="Ej. Sofía Martínez" class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-4 text-sm font-medium text-slate-900" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="emp-sector" class="block text-xs font-bold text-slate-700 mb-1.5">Sector</label>
-            <select id="emp-sector" required class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            <select id="emp-sector" required class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-medium text-slate-900"></select>
           </div>
           <div>
             <label for="emp-status" class="block text-xs font-bold text-slate-700 mb-1.5">Estado</label>
-            <select id="emp-status" class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <select id="emp-status" class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-medium text-slate-900">
               <option value="true">Activo</option>
               <option value="false">Inactivo</option>
             </select>
           </div>
         </div>
-        <div>
-          <span class="block text-xs font-bold text-slate-700 mb-2">Días base habituales (Lun a Dom)</span>
+        <fieldset>
+          <legend class="block text-xs font-bold text-slate-700 mb-2">Días base habituales (Lun a Dom)</legend>
           <div id="emp-days-picker" class="grid grid-cols-7 gap-1.5"></div>
-        </div>
+        </fieldset>
         <div class="pt-2 flex gap-2.5">
           <button type="button" data-close-sheet="sheet-employee" class="flex-1 min-h-[48px] rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">Cancelar</button>
           <button type="submit" class="flex-1 min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm">Guardar</button>
         </div>
       </form>
     </div>
-  </div>
+  </dialog>
 
   <!-- ==================== BOTTOM SHEET: SECTOR ==================== -->
-  <div id="sheet-sector" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end justify-center">
-    <div class="sheet-animate w-full max-w-[480px] bg-white rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto pb-safe">
-      <div class="flex justify-center pt-3 pb-1"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
+  <dialog id="sheet-sector" class="bottom-sheet" closedby="any" aria-labelledby="sheet-sector-title">
+    <div class="w-full bg-white rounded-t-3xl shadow-2xl max-h-[90dvh] overflow-y-auto pb-safe">
+      <div class="flex justify-center pt-3 pb-1" aria-hidden="true"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
       <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
-        <h3 id="sheet-sector-title" class="text-base font-extrabold text-slate-900">Nuevo Sector</h3>
-        <button type="button" data-close-sheet="sheet-sector" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        <h1 id="sheet-sector-title" class="text-base font-extrabold text-slate-900">Nuevo Sector</h1>
+        <button type="button" data-close-sheet="sheet-sector" aria-label="Cerrar" class="w-11 h-11 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       </div>
       <form id="form-sector" class="p-5 space-y-4">
         <input type="hidden" id="sec-id" />
         <div>
           <label for="sec-name" class="block text-xs font-bold text-slate-700 mb-1.5">Nombre del sector</label>
-          <input type="text" id="sec-name" required placeholder="Ej. Caja, Recepción, Depósito..." class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-4 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input type="text" id="sec-name" autofocus required placeholder="Ej. Caja, Recepción, Depósito..." class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-4 text-sm font-medium text-slate-900" />
         </div>
         <div>
           <label for="sec-max" class="block text-xs font-bold text-slate-700 mb-1.5">Máximo en descanso a la vez</label>
-          <input type="number" id="sec-max" min="1" max="20" value="1" required class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-4 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input type="number" id="sec-max" min="1" max="20" value="1" required class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-4 text-sm font-semibold text-slate-900" />
         </div>
-        <div>
-          <span class="block text-xs font-bold text-slate-700 mb-2">Color identificador</span>
+        <fieldset>
+          <legend class="block text-xs font-bold text-slate-700 mb-2">Color identificador</legend>
           <div id="sec-color-picker" class="grid grid-cols-8 gap-2"></div>
-        </div>
+        </fieldset>
         <div class="pt-2 flex gap-2.5">
           <button type="button" data-close-sheet="sheet-sector" class="flex-1 min-h-[48px] rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">Cancelar</button>
           <button type="submit" class="flex-1 min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm">Guardar Sector</button>
         </div>
       </form>
     </div>
-  </div>
+  </dialog>
 
   <!-- ==================== BOTTOM SHEET: INCOMPATIBILIDAD ==================== -->
-  <div id="sheet-incomp" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end justify-center">
-    <div class="sheet-animate w-full max-w-[480px] bg-white rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto pb-safe">
-      <div class="flex justify-center pt-3 pb-1"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
+  <dialog id="sheet-incomp" class="bottom-sheet" closedby="any" aria-labelledby="sheet-incomp-title">
+    <div class="w-full bg-white rounded-t-3xl shadow-2xl max-h-[90dvh] overflow-y-auto pb-safe">
+      <div class="flex justify-center pt-3 pb-1" aria-hidden="true"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
       <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">Nueva Incompatibilidad</h3>
-        <button type="button" data-close-sheet="sheet-incomp" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        <h1 id="sheet-incomp-title" class="text-base font-extrabold text-slate-900">Nueva Incompatibilidad</h1>
+        <button type="button" data-close-sheet="sheet-incomp" aria-label="Cerrar" class="w-11 h-11 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+          <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
         </button>
       </div>
       <form id="form-incomp" class="p-5 space-y-4">
-        <p class="text-xs text-slate-500">Estas dos personas no compartirán la misma franja horaria de descanso.</p>
+        <p class="text-xs text-slate-600">Estas dos personas no compartirán la misma franja horaria de descanso.</p>
+        <p id="incomp-error" role="alert" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
         <div>
           <label for="incomp-emp-a" class="block text-xs font-bold text-slate-700 mb-1.5">Primera persona</label>
-          <select id="incomp-emp-a" class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          <select id="incomp-emp-a" autofocus class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-medium text-slate-900"></select>
         </div>
         <div>
           <label for="incomp-emp-b" class="block text-xs font-bold text-slate-700 mb-1.5">Segunda persona</label>
-          <select id="incomp-emp-b" class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          <select id="incomp-emp-b" class="w-full min-h-[46px] bg-slate-50 border border-slate-200 rounded-2xl px-3.5 text-sm font-medium text-slate-900"></select>
         </div>
         <div class="pt-2 flex gap-2.5">
           <button type="button" data-close-sheet="sheet-incomp" class="flex-1 min-h-[48px] rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">Cancelar</button>
@@ -582,29 +685,29 @@
         </div>
       </form>
     </div>
-  </div>
+  </dialog>
 
   <!-- ==================== BOTTOM SHEET: CONFIRMACIÓN ==================== -->
-  <div id="sheet-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end justify-center">
-    <div class="sheet-animate w-full max-w-[480px] bg-white rounded-t-3xl shadow-2xl p-5 pb-safe space-y-4">
-      <div class="flex justify-center -mt-2"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
+  <dialog id="sheet-confirm" class="bottom-sheet" closedby="any" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+    <div class="w-full bg-white rounded-t-3xl shadow-2xl p-5 pb-safe space-y-4">
+      <div class="flex justify-center -mt-2" aria-hidden="true"><span class="w-10 h-1.5 rounded-full bg-slate-200"></span></div>
       <div class="flex items-start gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-5 h-5" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
         </div>
         <div>
-          <h3 id="confirm-title" class="text-base font-extrabold text-slate-900">Confirmar</h3>
+          <h1 id="confirm-title" class="text-base font-extrabold text-slate-900">Confirmar</h1>
           <p id="confirm-desc" class="text-xs text-slate-600 mt-1 leading-relaxed">¿Estás seguro?</p>
         </div>
       </div>
       <div class="flex gap-2.5 pt-1">
-        <button type="button" id="btn-confirm-cancel" class="flex-1 min-h-[48px] rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">Cancelar</button>
+        <button type="button" id="btn-confirm-cancel" autofocus class="flex-1 min-h-[48px] rounded-2xl bg-slate-100 text-slate-700 text-sm font-bold">Cancelar</button>
         <button type="button" id="btn-confirm-ok" class="flex-1 min-h-[48px] rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-sm">Confirmar</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- ==================== SCRIPT ÚNICO (ESTÁNDAR, SIN MÓDULOS EXTERNOS) ==================== -->
   <script>
@@ -1018,7 +1121,14 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeHexColor(hex, fallback = '#4f46e5') {
+      return typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex.trim())
+        ? hex.trim()
+        : fallback;
     }
 
     function getSector(sectorId) {
@@ -1160,7 +1270,7 @@
         sectorDemand[p.sector_id] = (sectorDemand[p.sector_id] || 0) + 1;
       });
 
-      const sorted = [...working].sort((a, b) => {
+      const sorted = working.toSorted((a, b) => {
         const incDiff = countIncompatibilities(b.id) - countIncompatibilities(a.id);
         if (incDiff !== 0) return incDiff;
         const secA = getSector(a.sector_id);
@@ -1215,7 +1325,7 @@
         // 2) Si no hay franja libre sin conflicto, asignar la menos cargada y marcar tuvo_conflicto = true
         if (!chosen) {
           hadConflict = true;
-          const leastLoaded = [...slots].sort((a, b) => {
+          const leastLoaded = slots.toSorted((a, b) => {
             const diffLoad = buckets[a.index].length - buckets[b.index].length;
             if (diffLoad !== 0) return diffLoad;
             const useA = history.filter((x) => x === a.index).length;
@@ -1350,9 +1460,27 @@
     }
 
     // =========================================================================
-    // COPIAR PARA WHATSAPP (USANDO document.execCommand('copy'))
+    // COPIAR PARA WHATSAPP (Async Clipboard API + fallback seguro)
     // =========================================================================
-    function copyDayForWhatsApp() {
+    function legacyCopy(text) {
+      const previousFocus = document.activeElement;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+      document.body.append(ta);
+      ta.select();
+      try {
+        return document.execCommand('copy');
+      } catch {
+        return false;
+      } finally {
+        ta.remove();
+        previousFocus?.focus?.({ preventScroll: true });
+      }
+    }
+
+    async function copyDayForWhatsApp() {
       const weekDates = getWeekDates(ui.weekMonday);
       const wd = weekDates.find((w) => w.iso === ui.selectedDateISO) || weekDates[0];
       const slots = generateTimeSlots(
@@ -1394,24 +1522,35 @@
       }
 
       const text = lines.join('\n');
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
       try {
-        document.execCommand('copy');
+        if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(text);
         showToast('Copiado para WhatsApp', 'Pega el cronograma directamente en el grupo.', 'success');
-      } catch (err) {
-        showToast('Error al copiar', 'No se pudo copiar al portapapeles.', 'error');
+      } catch {
+        if (legacyCopy(text)) {
+          showToast('Copiado para WhatsApp', 'Pega el cronograma directamente en el grupo.', 'success');
+        } else {
+          showToast('Error al copiar', 'No se pudo copiar al portapapeles.', 'error');
+        }
       }
-      document.body.removeChild(ta);
     }
 
     // =========================================================================
-    // TOASTS Y BOTTOM SHEETS
+    // TOASTS Y BOTTOM SHEETS (DIALOG NATIVO + ANIMACIÓN TOP-LAYER)
     // =========================================================================
+    function announceScreenReader(text) {
+      if (typeof document.ariaNotify === 'function') {
+        document.ariaNotify(text);
+        return;
+      }
+      const live = document.getElementById('sr-announcer');
+      if (!live) return;
+      live.textContent = '';
+      requestAnimationFrame(() => {
+        live.textContent = text;
+      });
+    }
+
     function showToast(title, message, type = 'info') {
       const container = document.getElementById('toast-container');
       const palette = {
@@ -1427,28 +1566,81 @@
           <p class="text-xs font-extrabold leading-tight">${escapeHtml(title)}</p>
           <p class="text-[11px] opacity-90 mt-0.5 leading-snug">${escapeHtml(message)}</p>
         </div>
-        <button type="button" class="p-1 opacity-75 hover:opacity-100 shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+        <button type="button" aria-label="Cerrar notificación" class="min-w-[36px] min-h-[36px] p-1 opacity-80 hover:opacity-100 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       `;
+
+      let timerId = null;
       const dismiss = () => {
+        clearTimeout(timerId);
         el.classList.add('opacity-0', '-translate-y-2');
         setTimeout(() => el.remove(), 200);
       };
+      const scheduleDismiss = () => {
+        clearTimeout(timerId);
+        timerId = setTimeout(dismiss, 3400);
+      };
+
+      el.addEventListener('focusin', () => clearTimeout(timerId));
+      el.addEventListener('focusout', () => scheduleDismiss());
       el.querySelector('button').addEventListener('click', dismiss);
+
       container.appendChild(el);
+      announceScreenReader(`${title}. ${message}`);
       requestAnimationFrame(() => el.classList.remove('-translate-y-2', 'opacity-0'));
-      setTimeout(dismiss, 3400);
+      scheduleDismiss();
+    }
+
+    let supportsDisplayTransition;
+    function canTransitionDisplay() {
+      if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+      if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+        return false;
+      }
+      const probe = document.createElement('div');
+      probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+      document.body.appendChild(probe);
+      getComputedStyle(probe).display;
+      probe.style.display = 'none';
+      supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+      probe.remove();
+      return supportsDisplayTransition;
+    }
+
+    function supportsTopLayerExit() {
+      return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
+    }
+
+    async function closeTopLayer(dialog) {
+      if (!dialog || !dialog.open) return;
+      if (!supportsTopLayerExit()) {
+        dialog.setAttribute('data-closing', '');
+        const animations = dialog.getAnimations({ subtree: true });
+        if (animations.length > 0) {
+          await Promise.race([
+            Promise.allSettled(animations.map((a) => a.finished)),
+            new Promise((r) => setTimeout(r, 400)),
+          ]);
+        }
+        if (!dialog.hasAttribute('data-closing')) return;
+        dialog.removeAttribute('data-closing');
+      }
+      if (dialog.open) dialog.close();
     }
 
     function openSheet(id) {
-      document.getElementById(id).classList.remove('hidden');
+      const dialog = document.getElementById(id);
+      if (!dialog) return;
+      dialog.removeAttribute('data-closing');
+      if (!dialog.open) dialog.showModal();
     }
 
     function closeSheet(id) {
-      document.getElementById(id).classList.add('hidden');
+      const dialog = document.getElementById(id);
+      if (dialog) closeTopLayer(dialog);
     }
 
     function openConfirmSheet(title, desc, onConfirm) {
@@ -1461,16 +1653,29 @@
     // =========================================================================
     // RENDER: NAVEGACIÓN
     // =========================================================================
+    const TAB_TITLES = {
+      dia: 'Día',
+      semana: 'Semana',
+      equipo: 'Equipo',
+      reglas: 'Reglas',
+    };
+
     function renderNavigation() {
       document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
         const active = btn.dataset.nav === ui.activeTab;
         btn.className = active
           ? 'nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all text-indigo-600 bg-indigo-50/90'
-          : 'nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all text-slate-400 hover:text-slate-600';
+          : 'nav-tab-btn min-h-[52px] flex flex-col items-center justify-center gap-0.5 rounded-2xl transition-all text-slate-600 hover:text-slate-900';
+        if (active) {
+          btn.setAttribute('aria-current', 'page');
+        } else {
+          btn.removeAttribute('aria-current');
+        }
       });
       ['dia', 'semana', 'equipo', 'reglas'].forEach((tab) => {
         document.getElementById(`tab-${tab}`).classList.toggle('hidden', ui.activeTab !== tab);
       });
+      document.title = `${TAB_TITLES[ui.activeTab] || 'Día'} | TurnoFlow — Gestión de Turnos 06:00–14:00`;
     }
 
     // =========================================================================
@@ -1495,23 +1700,26 @@
         const isSelected = wd.iso === ui.selectedDateISO;
         const isToday = wd.iso === TODAY_ISO;
         const hasAbsence = activePeople.some((p) => getRecordFor(wd.iso, wd.index, p).estado === 'falto');
+        const labelExtra = [isToday ? 'hoy' : '', hasAbsence ? 'con faltas' : ''].filter(Boolean).join(', ');
 
         return `
           <button
             type="button"
             data-action="select-day"
             data-iso="${wd.iso}"
+            aria-pressed="${isSelected}"
+            aria-label="${wd.full} ${wd.dayNum} ${wd.monthShort}${labelExtra ? ` (${labelExtra})` : ''}"
             class="min-h-[54px] rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all ${
               isSelected
                 ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/25'
                 : isToday
                 ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
-                : 'text-slate-600 hover:bg-slate-100'
+                : 'text-slate-700 hover:bg-slate-100'
             }"
           >
-            <span class="text-[10px] font-bold opacity-80">${wd.letter}</span>
-            <span class="text-xs font-extrabold leading-none">${wd.dayNum}</span>
-            <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${
+            <span class="text-[10px] font-bold opacity-85" aria-hidden="true">${wd.letter}</span>
+            <span class="text-xs font-extrabold leading-none" aria-hidden="true">${wd.dayNum}</span>
+            <span aria-hidden="true" class="w-1.5 h-1.5 rounded-full mt-0.5 ${
               hasAbsence
                 ? (isSelected ? 'bg-amber-300' : 'bg-rose-500')
                 : isToday
@@ -1540,15 +1748,15 @@
       document.getElementById('day-summary-chips').innerHTML = `
         <div class="bg-white border border-slate-200/80 rounded-2xl p-3 text-center shadow-xs">
           <p class="text-lg font-extrabold text-emerald-600 leading-none">${workingToday.length}</p>
-          <p class="text-[11px] font-semibold text-slate-500 mt-1">Presentes</p>
+          <p class="text-[11px] font-semibold text-slate-600 mt-1">Presentes</p>
         </div>
         <div class="bg-white border border-slate-200/80 rounded-2xl p-3 text-center shadow-xs">
           <p class="text-lg font-extrabold ${absentToday.length > 0 ? 'text-rose-600' : 'text-slate-800'} leading-none">${absentToday.length}</p>
-          <p class="text-[11px] font-semibold text-slate-500 mt-1">Faltas</p>
+          <p class="text-[11px] font-semibold text-slate-600 mt-1">Faltas</p>
         </div>
         <div class="bg-white border border-slate-200/80 rounded-2xl p-3 text-center shadow-xs">
           <p class="text-lg font-extrabold ${issueCount > 0 ? 'text-rose-600' : 'text-indigo-600'} leading-none">${issueCount > 0 ? `${issueCount} ⚠` : '0'}</p>
-          <p class="text-[11px] font-semibold text-slate-500 mt-1">Sin asignar</p>
+          <p class="text-[11px] font-semibold text-slate-600 mt-1">Sin asignar</p>
         </div>
       `;
 
@@ -1565,9 +1773,10 @@
       // 4. Segmented control
       document.querySelectorAll('.day-subtab-btn').forEach((btn) => {
         const active = btn.dataset.subtab === ui.daySubTab;
+        btn.setAttribute('aria-pressed', String(active));
         btn.className = active
           ? 'day-subtab-btn min-h-[44px] rounded-xl text-xs font-bold transition-all bg-white text-slate-900 shadow-xs'
-          : 'day-subtab-btn min-h-[44px] rounded-xl text-xs font-bold transition-all text-slate-500';
+          : 'day-subtab-btn min-h-[44px] rounded-xl text-xs font-bold transition-all text-slate-600';
       });
       document.getElementById('subview-descansos').classList.toggle('hidden', ui.daySubTab !== 'descansos');
       document.getElementById('subview-asistencia').classList.toggle('hidden', ui.daySubTab !== 'asistencia');
@@ -1584,7 +1793,7 @@
         conflictCard.innerHTML = `
           <div class="flex items-center justify-between gap-2 text-rose-700">
             <div class="flex items-center gap-1.5">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <svg class="w-4 h-4 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
               <span class="text-xs font-extrabold">Alertas / Conflictos (${conflictItems.length})</span>
@@ -1595,7 +1804,7 @@
             ${conflictItems.map(({ persona, rec }) => {
               const sec = getSector(persona.sector_id);
               const detail = rec.franja_inicio ? `${rec.franja_inicio} (conflicto)` : 'sin asignar';
-              return `<span class="px-2.5 py-1 rounded-xl bg-white border border-rose-200 text-[11px] font-bold text-rose-800">${escapeHtml(persona.nombre)} <span class="font-medium text-rose-500">• ${escapeHtml(sec.nombre)} • ${detail}</span></span>`;
+              return `<span class="px-2.5 py-1 rounded-xl bg-white border border-rose-200 text-[11px] font-bold text-rose-800">${escapeHtml(persona.nombre)} <span class="font-medium text-rose-600">• ${escapeHtml(sec.nombre)} • ${detail}</span></span>`;
             }).join('')}
           </div>
         `;
@@ -1610,43 +1819,41 @@
       );
       const timelineEl = document.getElementById('day-timeline-list');
       if (slots.length === 0) {
-        timelineEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Configura una ventana válida en la pestaña Reglas.</div>`;
+        timelineEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-600 border border-slate-200">Configura una ventana válida en la pestaña Reglas.</div>`;
       } else {
         timelineEl.innerHTML = slots.map((slot) => {
           const assigned = workingToday.filter((item) => item.rec.franja_inicio === slot.start);
           const count = assigned.length;
-          const pct = Math.min(100, Math.round((count / maxGlobal) * 100));
           const isOver = count > maxGlobal;
           const hasSlotConflict = assigned.some((item) => item.rec.tuvo_conflicto);
+          const barColor = isOver || hasSlotConflict ? '#f43f5e' : count >= maxGlobal ? '#4f46e5' : '#10b981';
 
           return `
             <div class="bg-white rounded-2xl border ${hasSlotConflict || isOver ? 'border-rose-300 bg-rose-50/30' : count > 0 ? 'border-slate-200/90 shadow-xs' : 'border-slate-200/50 bg-slate-50/50'} p-3.5 space-y-2.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${hasSlotConflict || isOver ? 'bg-rose-100 text-rose-700' : count > 0 ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200/70 text-slate-500'}">
+                <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${hasSlotConflict || isOver ? 'bg-rose-100 text-rose-700' : count > 0 ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-200/70 text-slate-600'}">
                   ${slot.start} – ${slot.end}
                 </span>
                 <div class="flex items-center gap-2">
-                  <div class="w-16 h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div class="h-full rounded-full ${isOver || hasSlotConflict ? 'bg-rose-500' : count >= maxGlobal ? 'bg-indigo-600' : 'bg-emerald-500'}" style="width: ${pct}%"></div>
-                  </div>
-                  <span class="text-[11px] font-bold ${isOver ? 'text-rose-600' : 'text-slate-500'}">${count}/${maxGlobal}</span>
+                  <progress class="slot-progress" value="${Math.min(count, maxGlobal)}" max="${maxGlobal}" style="--bar-color: ${barColor};" aria-label="Ocupación franja ${slot.start} a ${slot.end}: ${count} de ${maxGlobal}"></progress>
+                  <span class="text-[11px] font-bold ${isOver ? 'text-rose-600' : 'text-slate-600'}">${count}/${maxGlobal}</span>
                 </div>
               </div>
 
               ${count === 0 ? `
-                <p class="text-[11px] text-slate-400 italic">Franja libre</p>
+                <p class="text-[11px] text-slate-500 italic">Franja libre</p>
               ` : `
                 <div class="flex flex-wrap gap-1.5">
                   ${assigned.map(({ persona, rec }) => {
                     const sec = getSector(persona.sector_id);
-                    const hex = sec.color || '#4f46e5';
+                    const hex = sanitizeHexColor(sec.color);
                     return `
                       <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold ${rec.tuvo_conflicto ? 'ring-2 ring-rose-400' : ''}"
                            style="background-color: ${hex}14; border-color: ${hex}40; color: #1e293b;">
-                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${hex};"></span>
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${hex};" aria-hidden="true"></span>
                         <span>${escapeHtml(persona.nombre)}</span>
-                        <span class="text-[10px] font-bold opacity-75" style="color: ${hex};">${escapeHtml(sec.nombre)}</span>
-                        ${rec.tuvo_conflicto ? '<span class="text-rose-600 text-[11px]">⚠</span>' : ''}
+                        <span class="text-[10px] font-bold" style="color: ${hex};">${escapeHtml(sec.nombre)}</span>
+                        ${rec.tuvo_conflicto ? '<span class="text-rose-600 text-[11px]" aria-label="Con conflicto">⚠</span>' : ''}
                       </div>
                     `;
                   }).join('')}
@@ -1659,7 +1866,7 @@
 
       // 6. Sub-vista Asistencia
       const rank = { trabaja: 0, falto: 1, libre: 2 };
-      const sortedAttendance = [...activePeople].sort((a, b) => {
+      const sortedAttendance = activePeople.toSorted((a, b) => {
         const ra = rank[getRecordFor(currentWd.iso, currentWd.index, a).estado] ?? 2;
         const rb = rank[getRecordFor(currentWd.iso, currentWd.index, b).estado] ?? 2;
         if (ra !== rb) return ra - rb;
@@ -1668,7 +1875,7 @@
 
       const attEl = document.getElementById('subview-asistencia');
       if (sortedAttendance.length === 0) {
-        attEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">No hay personas activas.</div>`;
+        attEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-600">No hay personas activas.</div>`;
       } else {
         attEl.innerHTML = sortedAttendance.map((p) => {
           const rec = getRecordFor(currentWd.iso, currentWd.index, p);
@@ -1676,42 +1883,43 @@
           const isAbsent = rec.estado === 'falto';
           const isOff = rec.estado === 'libre';
           const sec = getSector(p.sector_id);
-          const hex = sec.color || '#4f46e5';
+          const hex = sanitizeHexColor(sec.color);
+          const safeName = escapeHtml(p.nombre);
 
-          let infoHtml = '<span class="text-[11px] text-slate-400">Día libre</span>';
+          let infoHtml = '<span class="text-[11px] text-slate-600">Día libre</span>';
           if (isAbsent) {
             infoHtml = '<span class="text-[11px] font-bold text-rose-600">Faltó (sin descanso)</span>';
           } else if (isWork) {
             if (rec.franja_inicio) {
               infoHtml = `<span class="text-[11px] font-bold ${rec.tuvo_conflicto ? 'text-rose-600' : 'text-indigo-700'}">☕ ${rec.franja_inicio}–${rec.franja_fin}${rec.tuvo_conflicto ? ' ⚠' : ''}</span>`;
             } else {
-              infoHtml = '<span class="text-[11px] font-semibold text-amber-600">Pendiente de rotar</span>';
+              infoHtml = '<span class="text-[11px] font-semibold text-amber-700">Pendiente de rotar</span>';
             }
           }
 
           return `
             <div class="bg-white rounded-2xl border ${isAbsent ? 'border-rose-200 bg-rose-50/40' : isOff ? 'border-slate-200/60 bg-slate-50/60' : 'border-slate-200/80'} p-3.5 space-y-2.5 shadow-xs">
               <div class="flex items-center justify-between gap-2">
-                <p class="text-sm font-bold truncate ${isAbsent ? 'line-through text-slate-400' : isOff ? 'text-slate-500' : 'text-slate-900'}">${escapeHtml(p.nombre)}</p>
+                <p class="text-sm font-bold truncate ${isAbsent ? 'line-through text-slate-500' : isOff ? 'text-slate-600' : 'text-slate-900'}">${safeName}</p>
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border shrink-0"
                       style="background-color: ${hex}14; border-color: ${hex}40; color: ${hex};">
-                  <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${hex};"></span>
+                  <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${hex};" aria-hidden="true"></span>
                   ${escapeHtml(sec.nombre)}
                 </span>
               </div>
               <div class="flex items-center justify-between gap-2">
                 ${infoHtml}
-                <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl gap-0.5 shrink-0">
-                  <button type="button" data-action="set-today-status" data-emp-id="${p.id}" data-status="trabaja"
-                    class="min-h-[36px] px-2.5 rounded-lg text-[11px] font-bold transition-all ${isWork ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-500'}">
+                <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl gap-0.5 shrink-0" role="group" aria-label="Estado de asistencia de ${safeName}">
+                  <button type="button" data-action="set-today-status" data-emp-id="${escapeHtml(p.id)}" data-status="trabaja" aria-pressed="${isWork}"
+                    class="min-h-[44px] px-2.5 rounded-lg text-[11px] font-bold transition-all ${isWork ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-600'}">
                     Trabaja
                   </button>
-                  <button type="button" data-action="set-today-status" data-emp-id="${p.id}" data-status="falto"
-                    class="min-h-[36px] px-2.5 rounded-lg text-[11px] font-bold transition-all ${isAbsent ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-500'}">
+                  <button type="button" data-action="set-today-status" data-emp-id="${escapeHtml(p.id)}" data-status="falto" aria-pressed="${isAbsent}"
+                    class="min-h-[44px] px-2.5 rounded-lg text-[11px] font-bold transition-all ${isAbsent ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600'}">
                     Faltó
                   </button>
-                  <button type="button" data-action="set-today-status" data-emp-id="${p.id}" data-status="libre"
-                    class="min-h-[36px] px-2.5 rounded-lg text-[11px] font-bold transition-all ${isOff ? 'bg-slate-600 text-white shadow-xs' : 'text-slate-500'}">
+                  <button type="button" data-action="set-today-status" data-emp-id="${escapeHtml(p.id)}" data-status="libre" aria-pressed="${isOff}"
+                    class="min-h-[44px] px-2.5 rounded-lg text-[11px] font-bold transition-all ${isOff ? 'bg-slate-600 text-white shadow-xs' : 'text-slate-600'}">
                     Libre
                   </button>
                 </div>
@@ -1726,22 +1934,23 @@
     // RENDER: PESTAÑA 2 — SEMANA
     // =========================================================================
     function renderFilterChipsHtml(statusFilter, sectorFilter, prefix) {
-      const base = 'min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border shrink-0';
+      const base = 'min-h-[44px] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border shrink-0';
       const activeCls = 'bg-slate-900 text-white border-slate-900 shadow-xs';
-      const idleCls = 'bg-white text-slate-600 border-slate-200';
+      const idleCls = 'bg-white text-slate-700 border-slate-200';
 
       let html = `
-        <button type="button" data-filter="${prefix}-status" data-val="active" class="${base} ${statusFilter === 'active' ? activeCls : idleCls}">Activos</button>
-        <button type="button" data-filter="${prefix}-status" data-val="all" class="${base} ${statusFilter === 'all' ? activeCls : idleCls}">Todos</button>
-        <span class="w-px h-5 bg-slate-300 shrink-0 mx-0.5"></span>
-        <button type="button" data-filter="${prefix}-sector" data-val="all" class="${base} ${sectorFilter === 'all' ? 'bg-indigo-600 text-white border-indigo-600' : idleCls}">Todos los sectores</button>
+        <button type="button" data-filter="${prefix}-status" data-val="active" aria-pressed="${statusFilter === 'active'}" class="${base} ${statusFilter === 'active' ? activeCls : idleCls}">Activos</button>
+        <button type="button" data-filter="${prefix}-status" data-val="all" aria-pressed="${statusFilter === 'all'}" class="${base} ${statusFilter === 'all' ? activeCls : idleCls}">Todos</button>
+        <span class="w-px h-5 bg-slate-300 shrink-0 mx-0.5" aria-hidden="true"></span>
+        <button type="button" data-filter="${prefix}-sector" data-val="all" aria-pressed="${sectorFilter === 'all'}" class="${base} ${sectorFilter === 'all' ? 'bg-indigo-600 text-white border-indigo-600' : idleCls}">Todos los sectores</button>
       `;
 
       state.sectores.forEach((sec) => {
         const isSel = sectorFilter === sec.id;
+        const hex = sanitizeHexColor(sec.color);
         html += `
-          <button type="button" data-filter="${prefix}-sector" data-val="${sec.id}" class="${base} inline-flex items-center gap-1.5 ${isSel ? 'bg-indigo-600 text-white border-indigo-600' : idleCls}">
-            <span class="w-2 h-2 rounded-full" style="background-color: ${isSel ? '#ffffff' : sec.color};"></span>
+          <button type="button" data-filter="${prefix}-sector" data-val="${escapeHtml(sec.id)}" aria-pressed="${isSel}" class="${base} inline-flex items-center gap-1.5 ${isSel ? 'bg-indigo-600 text-white border-indigo-600' : idleCls}">
+            <span class="w-2 h-2 rounded-full" style="background-color: ${isSel ? '#ffffff' : hex};" aria-hidden="true"></span>
             ${escapeHtml(sec.nombre)}
           </button>
         `;
@@ -1775,8 +1984,8 @@
       if (list.length === 0) {
         container.innerHTML = `
           <div class="bg-white rounded-3xl border border-slate-200 p-8 text-center">
-            <p class="text-sm font-bold text-slate-600">Sin resultados</p>
-            <p class="text-xs text-slate-400 mt-1">Ajusta los filtros o el texto de búsqueda.</p>
+            <p class="text-sm font-bold text-slate-700">Sin resultados</p>
+            <p class="text-xs text-slate-600 mt-1">Ajusta los filtros o el texto de búsqueda.</p>
           </div>
         `;
         return;
@@ -1784,23 +1993,27 @@
 
       container.innerHTML = list.map((p) => {
         const sec = getSector(p.sector_id);
-        const hex = sec.color || '#4f46e5';
+        const hex = sanitizeHexColor(sec.color);
+        const safeName = escapeHtml(p.nombre);
 
         const dayBtns = weekDates.map((wd) => {
           const rec = getRecordFor(wd.iso, wd.index, p);
-          let btnCls = 'bg-slate-100 text-slate-400 border-slate-200';
-          let subHtml = '<span class="text-[9px] text-transparent select-none">--</span>';
+          let btnCls = 'bg-slate-100 text-slate-600 border-slate-200';
+          let stateText = 'Libre';
+          let subHtml = '<span class="text-[9px] text-transparent select-none" aria-hidden="true">--</span>';
 
           if (rec.estado === 'trabaja') {
-            btnCls = 'bg-emerald-500 text-white border-emerald-600 shadow-xs';
+            btnCls = 'bg-emerald-600 text-white border-emerald-700 shadow-xs';
+            stateText = 'Trabaja';
             if (p.activo && rec.franja_inicio) {
               subHtml = rec.tuvo_conflicto
                 ? `<span class="text-[9px] font-extrabold text-rose-600">${rec.franja_inicio}⚠</span>`
                 : `<span class="text-[9px] font-bold text-indigo-700 tracking-tighter">${rec.franja_inicio}</span>`;
             }
           } else if (rec.estado === 'falto') {
-            btnCls = 'bg-rose-500 text-white border-rose-600 shadow-xs';
-            subHtml = '<span class="text-[9px] font-bold text-rose-500">Faltó</span>';
+            btnCls = 'bg-rose-600 text-white border-rose-700 shadow-xs';
+            stateText = 'Faltó';
+            subHtml = '<span class="text-[9px] font-bold text-rose-600">Faltó</span>';
           }
 
           return `
@@ -1808,14 +2021,14 @@
               <button
                 type="button"
                 data-action="cycle-week-day"
-                data-emp-id="${p.id}"
+                data-emp-id="${escapeHtml(p.id)}"
                 data-iso="${wd.iso}"
                 data-day-idx="${wd.index}"
+                aria-label="${safeName}, ${wd.full} ${wd.dayNum}: ${stateText}. Toca para cambiar"
                 class="w-full min-h-[44px] rounded-xl border text-xs font-extrabold transition-all active:scale-90 flex flex-col items-center justify-center leading-tight ${btnCls} ${!p.activo ? 'opacity-50' : ''}"
-                title="${wd.full} ${wd.dayNum}"
               >
-                <span>${wd.letter}</span>
-                <span class="text-[9px] font-semibold opacity-80">${wd.dayNum}</span>
+                <span aria-hidden="true">${wd.letter}</span>
+                <span class="text-[9px] font-semibold opacity-90" aria-hidden="true">${wd.dayNum}</span>
               </button>
               ${subHtml}
             </div>
@@ -1826,17 +2039,17 @@
           <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-4 space-y-3 ${!p.activo ? 'opacity-75' : ''}">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
-                <h3 class="text-sm font-extrabold text-slate-900 truncate ${!p.activo ? 'line-through text-slate-400' : ''}">${escapeHtml(p.nombre)}</h3>
-                ${!p.activo ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 text-slate-600">Inactivo</span>' : ''}
+                <h3 class="text-sm font-extrabold text-slate-900 truncate ${!p.activo ? 'line-through text-slate-500' : ''}">${safeName}</h3>
+                ${!p.activo ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 text-slate-700">Inactivo</span>' : ''}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span class="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-bold border"
                       style="background-color: ${hex}14; border-color: ${hex}40; color: ${hex};">
-                  <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${hex};"></span>
+                  <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${hex};" aria-hidden="true"></span>
                   ${escapeHtml(sec.nombre)}
                 </span>
-                <button type="button" data-action="edit-emp" data-emp-id="${p.id}" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center active:scale-90" title="Editar">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <button type="button" data-action="edit-emp" data-emp-id="${escapeHtml(p.id)}" aria-label="Editar a ${safeName}" class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center active:scale-90">
+                  <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                   </svg>
                 </button>
@@ -1870,39 +2083,40 @@
 
       const container = document.getElementById('team-cards-list');
       if (list.length === 0) {
-        container.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs text-slate-400">No hay integrantes en esta vista.</div>`;
+        container.innerHTML = `<div class="bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs text-slate-600">No hay integrantes en esta vista.</div>`;
         return;
       }
 
       container.innerHTML = list.map((p) => {
         const sec = getSector(p.sector_id);
-        const hex = sec.color || '#4f46e5';
+        const hex = sanitizeHexColor(sec.color);
+        const safeName = escapeHtml(p.nombre);
         const daysLabel = DAY_LETTERS.filter((_, idx) => p.dias_base && p.dias_base[idx]).join(' · ') || 'Sin días base';
 
         return `
           <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3.5 flex items-center justify-between gap-3">
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <p class="text-sm font-extrabold text-slate-900 truncate ${!p.activo ? 'line-through text-slate-400' : ''}">${escapeHtml(p.nombre)}</p>
-                ${!p.activo ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 text-slate-600">Inactivo</span>' : ''}
+                <p class="text-sm font-extrabold text-slate-900 truncate ${!p.activo ? 'line-through text-slate-500' : ''}">${safeName}</p>
+                ${!p.activo ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-200 text-slate-700">Inactivo</span>' : ''}
               </div>
               <div class="flex flex-wrap items-center gap-2 mt-1">
                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border"
                       style="background-color: ${hex}14; border-color: ${hex}40; color: ${hex};">
-                  <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${hex};"></span>
+                  <span class="w-1.5 h-1.5 rounded-full" style="background-color: ${hex};" aria-hidden="true"></span>
                   ${escapeHtml(sec.nombre)}
                 </span>
-                <span class="text-[11px] font-semibold text-slate-400">${daysLabel}</span>
+                <span class="text-[11px] font-semibold text-slate-600">${daysLabel}</span>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" data-action="edit-emp" data-emp-id="${p.id}" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center active:scale-95">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <button type="button" data-action="edit-emp" data-emp-id="${escapeHtml(p.id)}" aria-label="Editar a ${safeName}" class="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center active:scale-95">
+                <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                 </svg>
               </button>
-              <button type="button" data-action="delete-emp" data-emp-id="${p.id}" class="w-11 h-11 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center active:scale-95">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <button type="button" data-action="delete-emp" data-emp-id="${escapeHtml(p.id)}" aria-label="Eliminar a ${safeName}" class="w-11 h-11 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center active:scale-95">
+                <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                 </svg>
               </button>
@@ -1946,28 +2160,29 @@
 
       // Sectores
       document.getElementById('rules-sectors-list').innerHTML = state.sectores.map((sec) => {
-        const hex = sec.color || '#4f46e5';
+        const hex = sanitizeHexColor(sec.color);
+        const safeSecName = escapeHtml(sec.nombre);
         const count = state.personas.filter((p) => p.sector_id === sec.id).length;
         return `
           <div class="p-3 rounded-2xl border flex items-center justify-between gap-2"
                style="background-color: ${hex}12; border-color: ${hex}40;">
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${hex};"></span>
-                <p class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(sec.nombre)}</p>
+                <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${hex};" aria-hidden="true"></span>
+                <p class="text-sm font-extrabold text-slate-900 truncate">${safeSecName}</p>
               </div>
               <p class="text-[11px] font-semibold mt-0.5" style="color: ${hex};">
                 Máx. simultáneos: <strong>${sec.max_simultaneos}</strong> • ${count} pers.
               </p>
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-action="edit-sector" data-sector-id="${sec.id}" class="w-10 h-10 rounded-xl bg-white/80 hover:bg-white text-slate-600 flex items-center justify-center active:scale-95">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <button type="button" data-action="edit-sector" data-sector-id="${escapeHtml(sec.id)}" aria-label="Editar sector ${safeSecName}" class="w-11 h-11 rounded-xl bg-white/80 hover:bg-white text-slate-700 flex items-center justify-center active:scale-95">
+                <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                 </svg>
               </button>
-              <button type="button" data-action="delete-sector" data-sector-id="${sec.id}" class="w-10 h-10 rounded-xl bg-white/80 hover:bg-rose-50 text-rose-600 flex items-center justify-center active:scale-95">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <button type="button" data-action="delete-sector" data-sector-id="${escapeHtml(sec.id)}" aria-label="Eliminar sector ${safeSecName}" class="w-11 h-11 rounded-xl bg-white/80 hover:bg-rose-50 text-rose-600 flex items-center justify-center active:scale-95">
+                <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                 </svg>
               </button>
@@ -1980,20 +2195,22 @@
       const incEl = document.getElementById('rules-incomp-list');
       const pairs = state.reglas.incompatibles || [];
       if (pairs.length === 0) {
-        incEl.innerHTML = `<p class="text-xs text-slate-400 italic py-2 text-center">No hay incompatibilidades configuradas.</p>`;
+        incEl.innerHTML = `<p class="text-xs text-slate-600 italic py-2 text-center">No hay incompatibilidades configuradas.</p>`;
       } else {
         incEl.innerHTML = pairs.map((pair, idx) => {
           const pA = state.personas.find((p) => p.id === pair[0]);
           const pB = state.personas.find((p) => p.id === pair[1]);
+          const nameA = escapeHtml(pA ? pA.nombre : 'Eliminado');
+          const nameB = escapeHtml(pB ? pB.nombre : 'Eliminado');
           return `
             <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200/80">
               <div class="flex items-center gap-2 text-xs font-bold text-slate-800 min-w-0">
-                <span class="truncate">${escapeHtml(pA ? pA.nombre : 'Eliminado')}</span>
-                <span class="px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-extrabold shrink-0">≠</span>
-                <span class="truncate">${escapeHtml(pB ? pB.nombre : 'Eliminado')}</span>
+                <span class="truncate">${nameA}</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-rose-100 text-rose-700 text-[10px] font-extrabold shrink-0" aria-hidden="true">≠</span>
+                <span class="truncate">${nameB}</span>
               </div>
-              <button type="button" data-action="delete-incomp" data-idx="${idx}" class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <button type="button" data-action="delete-incomp" data-idx="${idx}" aria-label="Eliminar incompatibilidad entre ${nameA} y ${nameB}" class="w-11 h-11 rounded-xl text-slate-600 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
@@ -2013,7 +2230,7 @@
       document.getElementById('emp-name').value = emp ? emp.nombre : '';
 
       const secSel = document.getElementById('emp-sector');
-      secSel.innerHTML = state.sectores.map((s) => `<option value="${s.id}">${escapeHtml(s.nombre)}</option>`).join('');
+      secSel.innerHTML = state.sectores.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nombre)}</option>`).join('');
       if (emp && state.sectores.some((s) => s.id === emp.sector_id)) {
         secSel.value = emp.sector_id;
       }
@@ -2031,9 +2248,9 @@
       document.getElementById('emp-days-picker').innerHTML = DAY_LETTERS.map((letter, idx) => {
         const on = Boolean(ui.empDaysDraft[idx]);
         return `
-          <button type="button" data-action="toggle-emp-draft-day" data-idx="${idx}"
+          <button type="button" data-action="toggle-emp-draft-day" data-idx="${idx}" aria-pressed="${on}" aria-label="${DAY_FULLS[idx]}"
             class="min-h-[44px] rounded-xl border text-xs font-extrabold transition-all active:scale-90 ${
-              on ? 'bg-emerald-500 text-white border-emerald-600 shadow-xs' : 'bg-slate-100 text-slate-400 border-slate-200'
+              on ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs' : 'bg-slate-100 text-slate-600 border-slate-200'
             }">
             ${letter}
           </button>
@@ -2047,17 +2264,18 @@
       document.getElementById('sec-id').value = sec ? sec.id : '';
       document.getElementById('sec-name').value = sec ? sec.nombre : '';
       document.getElementById('sec-max').value = sec ? sec.max_simultaneos : 1;
-      ui.sectorColorDraft = sec ? sec.color : COLOR_PALETTE[0];
+      ui.sectorColorDraft = sanitizeHexColor(sec ? sec.color : COLOR_PALETTE[0], COLOR_PALETTE[0]);
       renderSectorColorPicker();
       openSheet('sheet-sector');
     }
 
     function renderSectorColorPicker() {
-      document.getElementById('sec-color-picker').innerHTML = COLOR_PALETTE.map((hex) => {
+      const COLOR_NAMES = ['Azul', 'Violeta', 'Esmeralda', 'Ámbar', 'Rosa', 'Celeste', 'Índigo', 'Turquesa'];
+      document.getElementById('sec-color-picker').innerHTML = COLOR_PALETTE.map((hex, idx) => {
         const sel = ui.sectorColorDraft.toLowerCase() === hex.toLowerCase();
         return `
-          <button type="button" data-action="pick-sec-color" data-color="${hex}"
-            class="w-9 h-9 rounded-full mx-auto transition-transform ${sel ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : 'opacity-75'}"
+          <button type="button" data-action="pick-sec-color" data-color="${hex}" aria-pressed="${sel}" aria-label="Color ${COLOR_NAMES[idx] || hex}"
+            class="color-swatch w-9 h-9 rounded-full mx-auto transition-transform ${sel ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : 'opacity-80'}"
             style="background-color: ${hex};"></button>
         `;
       }).join('');
@@ -2068,8 +2286,11 @@
         showToast('Faltan personas', 'Se necesitan al menos 2 personas para crear una regla.', 'warning');
         return;
       }
+      const errEl = document.getElementById('incomp-error');
+      errEl.textContent = '';
+      errEl.classList.add('hidden');
       const opts = state.personas
-        .map((p) => `<option value="${p.id}">${escapeHtml(p.nombre)}${!p.activo ? ' (Inactivo)' : ''}</option>`)
+        .map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nombre)}${!p.activo ? ' (Inactivo)' : ''}</option>`)
         .join('');
       const selA = document.getElementById('incomp-emp-a');
       const selB = document.getElementById('incomp-emp-b');
@@ -2121,7 +2342,8 @@
         btn.addEventListener('click', () => {
           ui.activeTab = btn.dataset.nav;
           renderAll();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
         });
       });
 
@@ -2141,15 +2363,36 @@
         btn.addEventListener('click', () => goToday());
       });
 
-      // Cerrar Bottom Sheets
+      // Cerrar Bottom Sheets (<dialog> nativo + animación salida + fallback Safari closedby)
       document.querySelectorAll('[data-close-sheet]').forEach((btn) => {
         btn.addEventListener('click', () => closeSheet(btn.dataset.closeSheet));
       });
+      const isOutsideDialog = (e, dialog) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
       ['sheet-employee', 'sheet-sector', 'sheet-incomp', 'sheet-confirm'].forEach((id) => {
-        const el = document.getElementById(id);
-        el.addEventListener('click', (e) => {
-          if (e.target === el) closeSheet(id);
+        const dialog = document.getElementById(id);
+        dialog.addEventListener('cancel', (event) => {
+          if (!supportsTopLayerExit()) {
+            event.preventDefault();
+            closeTopLayer(dialog);
+          }
         });
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+          let pressedOutside = false;
+          dialog.addEventListener('pointerdown', (e) => {
+            pressedOutside = isOutsideDialog(e, dialog);
+          });
+          dialog.addEventListener('pointerup', (e) => {
+            if (pressedOutside && isOutsideDialog(e, dialog)) closeTopLayer(dialog);
+          });
+        }
+        if (id === 'sheet-confirm') {
+          dialog.addEventListener('close', () => {
+            ui.confirmAction = null;
+          });
+        }
       });
 
       // --- PESTAÑA DÍA ---
@@ -2504,14 +2747,22 @@
       // --- FORMULARIO INCOMPATIBILIDAD ---
       document.getElementById('form-incomp').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const errEl = document.getElementById('incomp-error');
+        const showInlineErr = (msg) => {
+          errEl.textContent = msg;
+          errEl.classList.remove('hidden');
+        };
+        errEl.classList.add('hidden');
+        errEl.textContent = '';
+
         const a = document.getElementById('incomp-emp-a').value;
         const b = document.getElementById('incomp-emp-b').value;
         if (!a || !b || a === b) {
-          showToast('Selección inválida', 'Elige dos personas distintas.', 'warning');
+          showInlineErr('Elige dos personas distintas.');
           return;
         }
         if (areIncompatible(a, b)) {
-          showToast('Regla existente', 'Esa pareja ya está cargada.', 'warning');
+          showInlineErr('Esa pareja ya está cargada.');
           return;
         }
         state.reglas.incompatibles.push([a, b]);
@@ -2524,13 +2775,14 @@
 
       // --- CONFIRMACIÓN ---
       document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
-        closeSheet('sheet-confirm');
         ui.confirmAction = null;
+        closeSheet('sheet-confirm');
       });
       document.getElementById('btn-confirm-ok').addEventListener('click', () => {
-        if (typeof ui.confirmAction === 'function') ui.confirmAction();
-        closeSheet('sheet-confirm');
+        const action = ui.confirmAction;
         ui.confirmAction = null;
+        closeSheet('sheet-confirm');
+        if (typeof action === 'function') action();
       });
     }
 
